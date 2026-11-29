@@ -107,6 +107,81 @@ export default function FinalView({
   onImportFinalResultsCSV
 }) {
   const [importingResults, setImportingResults] = useState(false);
+  const [exportingResults, setExportingResults] = useState(false);
+  const [shareMessage, setShareMessage] = useState('');
+
+  const rankedResults = finalResults
+    .filter(row => row?.player_id)
+    .map(row => ({
+      ...row,
+      player_name: row.player_name || finalList.find(player => player.id === row.player_id)?.displayName || '',
+      prize: Number(finalPayouts.places[row.position - 1]) || 0
+    }))
+    .sort((a, b) => a.position - b.position);
+
+  const completeResults = finalList.length > 0 &&
+    rankedResults.length === finalList.length &&
+    rankedResults.every((row, index) => row.position === index + 1 && row.player_name) &&
+    new Set(rankedResults.map(row => row.player_id)).size === finalList.length;
+  const awardedTotal = rankedResults.reduce((sum, row) => sum + row.prize, 0);
+  const formatResultPrize = (amount) => new Intl.NumberFormat('nl-NL', {
+    style: 'currency', currency: 'EUR',
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2
+  }).format(amount);
+
+  const downloadFinalResults = async () => {
+    const element = document.getElementById('final-results-export');
+    if (!element || !completeResults || exportingResults) return;
+    setExportingResults(true);
+    setShareMessage('');
+    try {
+      const canvas = await html2canvas(element, {
+        backgroundColor: '#0a100d',
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        windowWidth: 1000,
+        onclone: (doc) => {
+          const card = doc.getElementById('final-results-export');
+          card.style.width = '760px';
+          card.style.maxWidth = 'none';
+          card.style.margin = '0';
+        }
+      });
+      const link = document.createElement('a');
+      link.href = canvas.toDataURL('image/png');
+      link.download = 'optsch-ranking-finale-2026-uitslag.png';
+      link.click();
+    } catch (error) {
+      console.error('Finale-uitslag exporteren mislukt:', error);
+      setShareMessage('De afbeelding kon niet worden gemaakt.');
+    } finally {
+      setExportingResults(false);
+    }
+  };
+
+  const copyFinalResults = async () => {
+    if (!completeResults) return;
+    const message = [
+      '🏆 *OPTSCH RANKING FINALE 2026 – UITSLAG*',
+      FINAL_DATE_LABEL,
+      '',
+      ...rankedResults.map(row => {
+        const medal = ['🥇', '🥈', '🥉'][row.position - 1];
+        const prefix = medal ? medal + ' ' : '';
+        return prefix + row.position + '. ' + row.player_name + ' – ' + formatResultPrize(row.prize);
+      }),
+      '',
+      '*Totale prijzenpot: ' + formatResultPrize(awardedTotal) + '*'
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(message);
+      setShareMessage('Uitslag gekopieerd. Je kunt deze nu in WhatsApp plakken.');
+    } catch {
+      window.prompt('Kopieer deze uitslag om te delen:', message);
+    }
+  };
 
   const handleFinalResultsCSV = async (event) => {
     const input = event.currentTarget;
@@ -321,7 +396,7 @@ export default function FinalView({
                 'nowrap'
             }}
           >
-            🏆 Finale · 27 spelers
+            🏆 Finale · {finalList.length} spelers
           </div>
         </div>
 
@@ -678,6 +753,78 @@ export default function FinalView({
         </div>
       </div>
 
+      <section style={{ margin: '0 auto 28px', maxWidth: 760 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+          <button type="button" onClick={downloadFinalResults}
+            disabled={!completeResults || exportingResults}>
+            {exportingResults ? 'Afbeelding maken…' : '📸 Download finale-uitslag'}
+          </button>
+          <button type="button" onClick={copyFinalResults} disabled={!completeResults}>
+            📋 Kopieer uitslag voor WhatsApp
+          </button>
+        </div>
+        {shareMessage && <div role="status" style={{ marginBottom: 12 }}>{shareMessage}</div>}
+        {!completeResults && <p style={{ color: '#aaa', marginBottom: 12 }}>
+          De uitslag kan worden gedeeld zodra alle eindposities zijn ingevuld
+          ({rankedResults.length}/{finalList.length}).
+        </p>}
+        <div id="final-results-export" style={{
+          width: '100%', maxWidth: 760, boxSizing: 'border-box',
+          background: 'linear-gradient(145deg, #132019 0%, #0a100d 55%, #070908 100%)',
+          color: '#fff', border: '1px solid rgba(212, 175, 87, 0.38)',
+          borderRadius: 18, padding: 18
+        }}>
+          <div style={{ color: '#d4af57', fontWeight: 900, fontSize: 13,
+            letterSpacing: 2, textTransform: 'uppercase' }}>OPTSCH Ranking</div>
+          <h2 style={{ fontSize: 28, lineHeight: 1.15, margin: '8px 0' }}>
+            Ranking Finale 2026
+          </h2>
+          <div style={{ color: '#cfcfcf', fontSize: 14, marginBottom: 16 }}>
+            {FINAL_DATE_LABEL} · {completeResults ? 'Definitieve uitslag' : 'Voorlopige uitslag'}
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap',
+            gap: 10, padding: '12px 0', borderTop: '1px solid #66552b',
+            borderBottom: '1px solid #66552b', marginBottom: 12 }}>
+            <div><div style={{ fontSize: 12, color: '#cfcfcf' }}>Finalisten</div>
+              <strong style={{ fontSize: 20 }}>{finalList.length}</strong></div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontSize: 12, color: '#cfcfcf' }}>{completeResults ? 'Totale prijzenpot' : 'Ingevulde prijzen'}</div>
+              <strong style={{ fontSize: 22, color: '#ffd740' }}>{formatResultPrize(awardedTotal)}</strong>
+            </div>
+          </div>
+          <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', fontSize: 15 }}>
+            <colgroup><col style={{ width: '16%' }} /><col /><col style={{ width: '26%' }} /></colgroup>
+            <thead>
+              <tr style={{ color: '#d4af57', fontSize: 12, textTransform: 'uppercase' }}>
+                <th scope="col" style={{ textAlign: 'left', padding: '9px 5px' }}>#</th>
+                <th scope="col" style={{ textAlign: 'left', padding: '9px 5px' }}>Speler</th>
+                <th scope="col" style={{ textAlign: 'right', padding: '9px 5px' }}>Prijs</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rankedResults.length ? rankedResults.map(row => {
+                const podiumColor = ['#ffd740', '#d2d7de', '#d79b65'][row.position - 1];
+                return <tr key={row.position} style={{
+                  background: podiumColor ? 'rgba(212,175,87,0.12)' :
+                    row.position % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'transparent',
+                  borderBottom: '1px solid rgba(255,255,255,0.08)',
+                  color: podiumColor || '#eee', fontWeight: podiumColor ? 800 : 500
+                }}>
+                  <td style={{ padding: '9px 5px' }}>{row.position}</td>
+                  <td style={{ padding: '9px 5px', overflowWrap: 'break-word' }}>{row.player_name}</td>
+                  <td style={{ padding: '9px 5px', textAlign: 'right', whiteSpace: 'nowrap',
+                    color: row.prize ? '#ffd740' : '#aaa', fontWeight: row.prize ? 800 : 400 }}>
+                    {formatResultPrize(row.prize)}
+                  </td>
+                </tr>;
+              }) : <tr><td colSpan={3} style={{ color: '#aaa', padding: '12px 5px' }}>
+                Finale-uitslag is nog niet ingevuld.
+              </td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <div
         style={{
           display: 'grid',
@@ -776,80 +923,7 @@ export default function FinalView({
                 )
               )}
             </div>
-          ) : (
-            <table
-              style={{
-                width: '100%',
-                borderCollapse:
-                  'collapse'
-              }}
-            >
-              <thead>
-                <tr>
-                  <th
-                    style={thStyle}
-                  >
-                    #
-                  </th>
-                  <th
-                    style={thStyle}
-                  >
-                    Naam
-                  </th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {finalResults.length >
-                0 ? (
-                  finalResults
-                    .filter(
-                      (row) =>
-                        row?.player_id
-                    )
-                    .map(
-                      (row) => (
-                        <tr
-                          key={
-                            row.position
-                          }
-                        >
-                          <td
-                            style={
-                              tdStyle
-                            }
-                          >
-                            {
-                              row.position
-                            }
-                          </td>
-                          <td
-                            style={
-                              tdStyle
-                            }
-                          >
-                            {
-                              row.player_name
-                            }
-                          </td>
-                        </tr>
-                      )
-                    )
-                ) : (
-                  <tr>
-                    <td
-                      style={tdStyle}
-                      colSpan={2}
-                    >
-                      Finale-uitslag
-                      is nog niet
-                      ingevuld.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          )}
+          ) : null}
         </div>
 
         {isAdmin && (
