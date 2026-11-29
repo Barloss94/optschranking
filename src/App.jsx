@@ -359,8 +359,15 @@ export default function App() {
       totalFinalExpenses
   );
 
+  // Definitieve uitbetalingen voor de Ranking Finale 2026.
   const finalPayouts =
-    getSafePayouts(finalPot);
+    Number(season?.year) === 2026
+      ? {
+          places: [495, 380, 320, 270, 225, 185, 155, 125, 105],
+          payoutPot: 2260,
+          removedRemainder: 0
+        }
+      : getSafePayouts(finalPot);
 
   const addAudit = async (message) => {
     if (!season?.id) return;
