@@ -26,7 +26,7 @@ import GeneralStatsView from './components/GeneralStatsView';
 import TournamentScheduleView from './components/TournamentScheduleView';
 import SettingsView from './components/SettingsView';
 
-import { extractPlayerNamesFromCSV } from './utils/csv';
+import { extractPlayerNamesFromCSV, extractFinalResultsFromCSV } from './utils/csv';
 import { normalizeName } from './utils/formatters';
 import {
   buildFinalLists,
@@ -1892,6 +1892,79 @@ export default function App() {
     await reloadData();
   };
 
+  const importFinalResultsCSV = async (file) => {
+    if (!isAdmin || !season?.id) {
+      throw new Error('Je hebt geen rechten om de finale-uitslag te importeren.');
+    }
+    const rows = extractFinalResultsFromCSV(await file.text());
+    if (!finalList.length || rows.length !== finalList.length ||
+        rows.some((row, index) => row.position !== index + 1)) {
+      throw new Error(
+        'De CSV moet alle eindposities 1 t/m ' + finalList.length +
+        ' precies één keer bevatten. Gevonden: ' + rows.length + ' spelers.'
+      );
+    }
+    if (finalResults.some(row => row.position < 1 || row.position > finalList.length)) {
+      throw new Error('Er staan bestaande uitslagposities buiten de huidige finalistenlijst. Controleer deze eerst.');
+    }
+
+    const namesById = new Map(finalList.map(player => [
+      player.id,
+      new Set([player.name, player.preferred_name, player.displayName]
+        .map(normalizeName).filter(Boolean))
+    ]));
+    for (const alias of playerAliases) {
+      const names = namesById.get(alias.player_id);
+      if (names && alias.alias_name) names.add(normalizeName(alias.alias_name));
+    }
+
+    const usedIds = new Set();
+    const errors = [];
+    const results = [];
+    for (const row of rows) {
+      const key = normalizeName(row.name);
+      const matches = finalList.filter(player => namesById.get(player.id).has(key));
+      if (matches.length !== 1) {
+        errors.push('Positie ' + row.position + ': ' + row.name +
+          (matches.length ? ' (meerdere matches)' : ' (geen finalist gevonden)'));
+        continue;
+      }
+      const player = matches[0];
+      if (usedIds.has(player.id)) {
+        errors.push('Positie ' + row.position + ': ' + row.name + ' (speler dubbel)');
+        continue;
+      }
+      usedIds.add(player.id);
+      results.push({
+        season_id: season.id,
+        position: row.position,
+        player_id: player.id,
+        player_name: player.displayName,
+        prize: finalPayouts.places[row.position - 1] ?? 0
+      });
+    }
+    if (errors.length) {
+      throw new Error('Import afgebroken. Er is niets opgeslagen.\n' + errors.join('\n'));
+    }
+
+    const overwrite = finalResults.some(row => row.player_id);
+    const preview = results.slice(0, 3).map(row =>
+      row.position + '. ' + row.player_name + ' – € ' + row.prize).join('\n');
+    if (!window.confirm(
+      (overwrite ? 'Bestaande finale-uitslag vervangen?' : 'Finale-uitslag opslaan?') +
+      '\n' + results.length + ' finalisten gevonden.\n\n' + preview +
+      '\n\nDe prijzen worden uit de rankingapp overgenomen, niet uit de CSV.'
+    )) return false;
+
+    const { error } = await supabase.from('final_results')
+      .upsert(results, { onConflict: 'season_id,position' });
+    if (error) throw new Error(error.message);
+
+    await addAudit('Finale-uitslag geïmporteerd: ' + results.length + ' spelers.');
+    await reloadData();
+    return true;
+  };
+
   const updateFinalResult = async (
     position,
     playerId
@@ -1914,7 +1987,8 @@ export default function App() {
             player_id:
               playerId || null,
             player_name:
-              playerName
+              playerName,
+            prize: playerId ? (finalPayouts.places[position - 1] ?? 0) : 0
           },
           {
             onConflict:
@@ -2476,6 +2550,7 @@ export default function App() {
               onUpdateFinalResult={
                 updateFinalResult
               }
+              onImportFinalResultsCSV={importFinalResultsCSV}
             />
           )}
 

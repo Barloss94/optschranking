@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import html2canvas from 'html2canvas';
 
 import {
@@ -102,8 +103,28 @@ export default function FinalView({
   finalPot,
   finalPayouts,
   isAdmin,
-  onUpdateFinalResult
+  onUpdateFinalResult,
+  onImportFinalResultsCSV
 }) {
+  const [importingResults, setImportingResults] = useState(false);
+
+  const handleFinalResultsCSV = async (event) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setImportingResults(true);
+    try {
+      const imported = await onImportFinalResultsCSV(file);
+      if (imported) window.alert('De finale-uitslag is opgeslagen.');
+    } catch (error) {
+      window.alert(error.message || 'De CSV-import is mislukt.');
+    } finally {
+      input.value = '';
+      setImportingResults(false);
+    }
+  };
+
+  const resultAt = (position) => finalResults.find(row => row.position === position);
   const usedPlayerIds =
     finalResults
       .map((result) => result?.player_id)
@@ -115,7 +136,7 @@ export default function FinalView({
     finalList.filter(
       (player) =>
         !usedPlayerIds.includes(player.id) ||
-        finalResults?.[position]?.player_id === player.id
+        resultAt(position + 1)?.player_id === player.id
     );
 
   const downloadFinalOverview =
@@ -676,6 +697,16 @@ export default function FinalView({
                 maxWidth: 720
               }}
             >
+              <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
+                <strong>Finale-uitslag importeren</strong>
+                <input type="file" accept=".csv,text/csv"
+                  aria-label="Finale-uitslag CSV uploaden"
+                  disabled={importingResults || !finalList.length}
+                  onChange={handleFinalResultsCSV} />
+                <small>
+                  {importingResults ? 'CSV verwerken…' : 'Upload een CSV met PLACE en PLAYER. De prijzen komen uit de rankingapp.'}
+                </small>
+              </div>
               {Array.from({
                 length:
                   finalList.length
@@ -704,11 +735,10 @@ export default function FinalView({
 
                     <select
                       value={
-                        finalResults?.[
-                          pos
-                        ]?.player_id ||
+                        resultAt(pos + 1)?.player_id ||
                         ''
                       }
+                      disabled={importingResults}
                       onChange={(e) =>
                         onUpdateFinalResult(
                           pos + 1,

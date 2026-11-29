@@ -641,3 +641,51 @@ export const downloadRankingCSV = ({
     rows: csvRows
   });
 };
+
+/** Lees expliciete eindposities uit een finale-export. Prijzen worden apart bepaald. */
+export const extractFinalResultsFromCSV = (text) => {
+  const lines = String(text || '')
+    .replace(/^\uFEFF/, '')
+    .split(/\r\n|\n|\r/)
+    .filter(line => line.trim());
+
+  if (lines.length < 2) {
+    throw new Error('Het CSV-bestand bevat geen uitslag.');
+  }
+
+  const delimiter = parseCSVLine(lines[0], ';').length >
+    parseCSVLine(lines[0], ',').length ? ';' : ',';
+  const headers = parseCSVLine(lines[0], delimiter)
+    .map(header => header.trim().toLowerCase());
+  const positionIndex = headers.findIndex(header =>
+    ['place', 'position', 'positie', 'plaats', '#'].includes(header));
+  const playerIndex = headers.findIndex(header =>
+    ['player', 'naam', 'name', 'speler', 'deelnemer'].includes(header));
+  const firstNameIndex = headers.indexOf('first name');
+  const lastNameIndex = headers.indexOf('last name');
+
+  if (positionIndex < 0 || (playerIndex < 0 &&
+      (firstNameIndex < 0 || lastNameIndex < 0))) {
+    throw new Error('De CSV moet een PLACE- en PLAYER-kolom bevatten.');
+  }
+
+  const positions = new Set();
+  return lines.slice(1).map((line, index) => {
+    const row = parseCSVLine(line, delimiter);
+    const rawPosition = row[positionIndex] || '';
+    const position = Number(rawPosition);
+    const name = (row[playerIndex] || [
+      row[firstNameIndex], row[lastNameIndex]
+    ].filter(Boolean).join(' ')).trim();
+
+    if (!/^\d+$/.test(rawPosition) || !Number.isSafeInteger(position) ||
+        position < 1 || !name) {
+      throw new Error('Ongeldige positie of speler op CSV-regel ' + (index + 2) + '.');
+    }
+    if (positions.has(position)) {
+      throw new Error('Positie ' + position + ' staat meerdere keren in de CSV.');
+    }
+    positions.add(position);
+    return { position, name };
+  }).sort((a, b) => a.position - b.position);
+};
