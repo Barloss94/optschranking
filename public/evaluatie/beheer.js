@@ -1,4 +1,4 @@
-import {overviewScores,toReportGrade,GROUPS,METHOD,buildFindings,buildComparisons,makeAnalysisExport,exportRows,responseRatio} from "./analyse.js?v=4";
+import {overviewScores,toReportGrade,GROUPS,METHOD,buildFindings,buildComparisons,makeAnalysisExport,exportRows,responseRatio} from "./analyse.js?v=5";
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.108.1";
 const ROOT="https://lnlaqrljtwrxtfsyotnn.supabase.co",API=ROOT+"/functions/v1/ranking-evaluation";
 const client=createClient(ROOT,"sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI",{auth:{detectSessionInUrl:false}});
@@ -36,7 +36,8 @@ function render(d){
   for(const q of questions){
    const section=el("section","question");section.append(el("h3","",q.label));
    if(q.suppressed){section.append(el("p","small","Te weinig antwoorden om dit resultaat te tonen."));content.append(section);continue;}
-   section.append(el("p","small",q.count+" antwoorden"+(q.average!==null&&q.average!==undefined?" · gemiddeld "+q.average.toLocaleString("nl-NL"):"")));
+   section.append(el("p","small",q.count+" antwoorden"+(!["currency","distance"].includes(q.type)&&q.average!==null&&q.average!==undefined?" · gemiddeld "+q.average.toLocaleString("nl-NL"):"")));
+   if(["currency","distance"].includes(q.type)){const format=v=>q.type==="currency"?v.toLocaleString("nl-NL",{style:"currency",currency:"EUR"}):v.toLocaleString("nl-NL",{maximumFractionDigits:1})+" m";section.append(el("p","notice","Gemiddeld: "+format(q.average)+" · Mediaan: "+format(q.median)));}
    if(q.type==="text"){
     const details=el("details"),sum=el("summary","","Toelichtingen bekijken");details.append(sum);for(const v of q.comments||[])details.append(el("p","comment",v));section.append(details);
    }else{
@@ -146,5 +147,5 @@ $("open").onclick=()=>transition("open");$("close").onclick=()=>transition("clos
 $("clear").onclick=async()=>{if(!confirm("Alle proefinzendingen wissen? Echte inzendingen blijven behouden."))return;try{await call("clear-tests",{method:"POST"});await enter();message("Proefinzendingen gewist.")}catch(e){message(e.message,true)}};
 $("logout").onclick=async()=>{serial++;resetReport();await client.auth.signOut();$("includeComments").checked=false;setTab("overview");$("dash").hidden=true;$("login").hidden=false;message("Uitgelogd.")};
 const csvCell=v=>'"'+String(v??"").replace(/^[\s]*[=+@\-]/,"'$&").replace(/"/g,'""')+'"';
-$("csv").onclick=()=>{if(!report||report.suppressed)return;const rows=[["Onderdeel","Vraag","Antwoord","Aantal","Gemiddelde","Status"]];for(const q of report.questions){const part=schema.sections[q.section];if(q.suppressed){rows.push([part,q.label,"","","","Afgeschermd"]);continue}if(q.type==="text"){for(const t of q.comments||[])rows.push([part,q.label,t,"","","Toelichting"])}else{for(const c of q.counts||[])rows.push([part,q.label,c.option,c.count,q.average??"","Resultaat"])}}const data="\ufeff"+rows.map(r=>r.map(csvCell).join(";")).join("\r\n");const url=URL.createObjectURL(new Blob([data],{type:"text/csv;charset=utf-8"}));const a=el("a");a.href=url;a.download="OPTSCH_Ranking_Evaluatie_2026_"+(report.test?"TEST_":"")+report.group+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$("csv").onclick=()=>{if(!report||report.suppressed)return;const rows=[["Onderdeel","Vraag","Antwoord","Aantal","Gemiddelde","Status"]];for(const q of report.questions){const part=schema.sections[q.section];if(q.suppressed){rows.push([part,q.label,"","","","Afgeschermd"]);continue}if(q.type==="text"){for(const t of q.comments||[])rows.push([part,q.label,t,"","","Toelichting"])}else{if(["currency","distance"].includes(q.type))rows.push([part,q.label,"Gemiddelde ("+q.unit+")",q.count,q.average,"Meting"],[part,q.label,"Mediaan ("+q.unit+")",q.count,q.median,"Meting"]);for(const c of q.counts||[])rows.push([part,q.label,c.option,c.count,q.average??"","Resultaat"])}}const data="\ufeff"+rows.map(r=>r.map(csvCell).join(";")).join("\r\n");const url=URL.createObjectURL(new Blob([data],{type:"text/csv;charset=utf-8"}));const a=el("a");a.href=url;a.download="OPTSCH_Ranking_Evaluatie_2026_"+(report.test?"TEST_":"")+report.group+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 (async()=>{const {data:{session}}=await client.auth.getSession();if(session){try{await enter()}catch(e){message(e.message,true)}}})();

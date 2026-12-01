@@ -869,6 +869,88 @@ const SCHEMA={
       ]
     },
     {
+      "id": "q67",
+      "section": 6,
+      "label": "Hoe ben je bij de Ranking Finale gekomen?",
+      "type": "single",
+      "options": [
+        "Auto",
+        "Fiets",
+        "Openbaar vervoer",
+        "Lopend",
+        "Anders"
+      ],
+      "gate": [
+        "q34",
+        "Ja"
+      ]
+    },
+    {
+      "id": "q68",
+      "section": 6,
+      "label": "Was je zelf de bestuurder van de auto of ben je meegereden?",
+      "type": "single",
+      "options": [
+        "Ik was zelf de bestuurder",
+        "Ik ben meegereden"
+      ],
+      "gate": [
+        "q67",
+        "Auto"
+      ]
+    },
+    {
+      "id": "q69",
+      "section": 6,
+      "label": "Waar heb je je auto geparkeerd?",
+      "type": "text",
+      "info": "Noem de parkeergarage, het parkeerterrein, de straat of parkeerzone. Vermeld geen kenteken, huisnummer of andere persoonlijke gegevens.",
+      "gate": [
+        "q68",
+        "Ik was zelf de bestuurder"
+      ]
+    },
+    {
+      "id": "q71",
+      "section": 6,
+      "label": "Wat voor type parkeerlocatie was dit?",
+      "type": "single",
+      "options": [
+        "Parkeergarage",
+        "Parkeerplaats",
+        "P+R",
+        "Straatparkeren",
+        "Anders",
+        "Weet ik niet"
+      ],
+      "gate": [
+        "q68",
+        "Ik was zelf de bestuurder"
+      ]
+    },
+    {
+      "id": "q70",
+      "section": 6,
+      "label": "Wat waren de totale parkeerkosten voor de periode dat je geparkeerd stond tijdens de Ranking Finale?",
+      "type": "currency",
+      "info": "Vul het totale bedrag in euro's in, niet het uurtarief. Vul 0 in als je gratis hebt geparkeerd. Laat leeg als je het bedrag niet meer weet.",
+      "gate": [
+        "q68",
+        "Ik was zelf de bestuurder"
+      ]
+    },
+    {
+      "id": "q72",
+      "section": 6,
+      "label": "Wat was de loopafstand vanaf de parkeerlocatie tot de finalelocatie?",
+      "type": "distance",
+      "info": "Vul de geschatte enkele loopafstand in meters in. Bijvoorbeeld 500 voor 500 meter. Laat leeg als je de afstand niet weet.",
+      "gate": [
+        "q68",
+        "Ik was zelf de bestuurder"
+      ]
+    },
+    {
       "id": "q37",
       "section": 6,
       "label": "Hoe beoordeel je de verzorging tijdens de Ranking Finale?",
@@ -1378,7 +1460,9 @@ const reply=(body:any,status=200)=>new Response(JSON.stringify(body),{status,hea
 const phase=async()=>{const {data,error}=await db.from("ranking_evaluation_settings").select("phase").eq("survey_key",SURVEY_KEY).single();if(error)throw error;return data.phase;};
 async function admin(req:Request){const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");if(!token)return false;const client=createClient(url,pub,{auth:{persistSession:false,autoRefreshToken:false}});const {data:{user},error}=await client.auth.getUser(token);if(error||!user)return false;const r=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();return !r.error&&r.data?.role==="admin";}
 const present=(v:any)=>typeof v==="string"?v.trim().length>0:Array.isArray(v)?v.length>0:false;
-const gate=(q:any,a:any)=>!q.gate||a[q.gate[0]]===q.gate[1];
+const gate=(q:any,a:any):boolean=>!!q&&(!q.gate||(a[q.gate[0]]===q.gate[1]&&gate(Q.find(x=>x.id===q.gate[0]),a)));
+const numericType=(t:string)=>t==="currency"||t==="distance";
+const numericValue=(v:any,t:string):number|null=>{if(typeof v!=="string")return null;const s=v.trim();const pattern=t==="currency"?/^\d{1,6}(?:[.,]\d{1,2})?$/:/^\d{1,6}$/;return pattern.test(s)?Number(s.replace(",",".")):null;};
 const follow=(f:any,v:any)=>(Array.isArray(v)?v:[v]).some(x=>f.values.includes(x));
 function validate(a:any){
  if(!a||typeof a!=="object"||Array.isArray(a))throw Error("Ongeldige antwoorden.");
@@ -1389,6 +1473,9 @@ function validate(a:any){
   if(q.type==="text"){
     if(v!==undefined&&(typeof v!=="string"||v.length>2000))throw Error("Ongeldige toelichting bij vraag "+(Q.indexOf(q)+1));
     if(present(v))clean[q.id]=v.trim();
+  }else if(numericType(q.type)){
+    if(v!==undefined&&(typeof v!=="string"||(v.trim()!==""&&numericValue(v,q.type)===null)))throw Error("Controleer het getal bij vraag "+(Q.indexOf(q)+1));
+    if(typeof v==="string"&&v.trim()!=="")clean[q.id]=q.type==="currency"?numericValue(v,q.type)!.toFixed(2):String(numericValue(v,q.type));
   }else if(q.type==="single"){
     if(typeof v!=="string"||!q.options.includes(v))throw Error("Controleer vraag "+(Q.indexOf(q)+1));
     clean[q.id]=v;
@@ -1419,6 +1506,14 @@ function aggregate(rows:any[],group:string,test:boolean){
   const vals=selected.map(read).filter(present);
   const complement=rest.map(read).filter(present).length;
   if(vals.length<min||(!isAll&&complement<min)){list.push({id,label,section:q.section,type:kind,suppressed:true});return;}
+  if(numericType(kind)){
+   const amounts=vals.map(v=>numericValue(v,kind)).filter((x:any)=>x!==null).sort((a:any,b:any)=>a-b) as number[];
+   const otherAmounts=rest.map(read).map(v=>numericValue(v,kind)).filter((x:any)=>x!==null).length;
+   if(amounts.length<min||(!isAll&&otherAmounts<min)){list.push({id,label,section:q.section,type:kind,suppressed:true});return;}
+   const n=amounts.length,avg=amounts.reduce((a,b)=>a+b,0)/n,median=(amounts[Math.floor((n-1)/2)]+amounts[Math.floor(n/2)])/2;
+   const bands:[string,(x:number)=>boolean][]=kind==="currency"?[["Gratis (€ 0)",x=>x===0],["Meer dan € 0 t/m € 5",x=>x>0&&x<=5],["Meer dan € 5 t/m € 10",x=>x>5&&x<=10],["Meer dan € 10 t/m € 20",x=>x>10&&x<=20],["Meer dan € 20",x=>x>20]]:[["0–250 meter",x=>x<=250],["251–500 meter",x=>x>250&&x<=500],["501–1.000 meter",x=>x>500&&x<=1000],["1.001–2.000 meter",x=>x>1000&&x<=2000],["Meer dan 2.000 meter",x=>x>2000]];
+   list.push({id,label,section:q.section,type:kind,count:n,average:Math.round(avg*100)/100,median:Math.round(median*100)/100,unit:kind==="currency"?"EUR":"m",counts:bands.map(([option,match])=>({option,count:amounts.filter(match).length}))});return;
+  }
   if(kind==="text"){if(!isAll)return;const comments=vals.map((v:string)=>secureText(v)).filter(Boolean).sort((a:string,b:string)=>a.localeCompare(b,"nl"));list.push({id,label,section:q.section,type:kind,count:comments.length,comments});return;}
   const counts=(options||[]).map(option=>({option,count:vals.filter(v=>Array.isArray(v)?v.includes(option):v===option).length}));
   const numeric=vals.filter(v=>typeof v==="string"&&/^\d+(?:\s*–|$)/.test(v)).map(v=>Number(v.match(/^\d+/)[0]));

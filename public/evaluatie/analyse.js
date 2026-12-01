@@ -42,6 +42,7 @@ export const METHOD={
  grade:"1 + (gemiddelde vijfpuntsscore − 1) × 2,25; pas bij weergave afronden op één decimaal.",
  preference:"Voor de 12 voorkeursschalen: [1,3,5,3,1]. De middelste optie is optimaal; oorspronkelijke antwoordverdelingen blijven behouden.",
  exclusions:"Geen mening/niet van toepassing, open antwoorden en nominale keuzes tellen niet mee voor de rapportcijfers. Directe rapportcijfers, websitehouding en deelname-intentie staan apart.",
+ parking:"Vervoer, bestuurdersrol en type parkeerlocatie zijn nominale vragen. Parkeerkosten in EUR en geschatte enkele loopafstand in meters zijn optionele metingen, met nul als geldige waarde. Gemiddelde, mediaan en categorieën zijn aggregaten van geldige ingevulde waarden; geen individuele bedragen of afstanden in de export.",
  findings:"Beschrijvende signalen: hoog ≥ 8, laag < 5,5; meerderheid > 50%; verdeeldheid ≥ 25% aan beide zijden; groepsverschil ≥ 1 rapportpunt op dezelfde beschikbare vragen. Geen toetsen op statistische significantie.",
  privacy:"Alleen door de bestaande API vrijgegeven aggregaten; geen gekoppelde inzendingen, identificatoren of tijdstippen. Kleine groepen en vragen worden afgeschermd volgens de API. Open toelichtingen alleen in de groep Alle respondenten en uitsluitend op expliciete keuze in de export.",
  limitations:"Respondenten zijn zelfgeselecteerd. Geen uitspraak over alle spelers of causaliteit. Percentages bij meerkeuze kunnen samen boven 100% liggen. De referentiegroep is bekend, maar individuele geschiktheid en daadwerkelijke uitnodiging zijn niet gecontroleerd; de responsverhouding is indicatief. Afgeschermde resultaten worden niet gereconstrueerd. De scoreweging is een eigen methodologische keuze."
@@ -107,6 +108,17 @@ export function buildFindings(d,schema,population=null){
   if(q.type==="multi"&&selected.length!==1)return;
   add(kind,title,count+" van "+n+" ("+pct(count,n)+"%) "+qualifier,{id,n,count,percent:pct(count,n)});
  }
+ for(const [option,title] of [["Auto","Met de auto naar de finale"],["Fiets","Met de fiets naar de finale"],["Openbaar vervoer","Met het openbaar vervoer naar de finale"],["Lopend","Lopend naar de finale"],["Anders","Ander vervoer naar de finale"]])share("q67",[option],title,"context","kwam met dit vervoermiddel naar de finale.");
+ share("q68",["Ik was zelf de bestuurder"],"Zelf gereden","context","van de respondenten die met de auto kwamen, was zelf bestuurder.");
+ for(const option of ["Parkeergarage","Parkeerplaats","P+R","Straatparkeren","Anders"])share("q71",[option],"Type parkeerlocatie: "+option,"context","van de bestuurders met een ingevuld type koos deze parkeerlocatie.");
+ const parking=m.get("q70");if(parking?.type==="currency"&&parking.count>=minOf(d)&&Number.isFinite(parking.average)&&Number.isFinite(parking.median)){
+  const eur=v=>v.toLocaleString("nl-NL",{style:"currency",currency:"EUR"});
+  const free=parking.counts.find(c=>c.option==="Gratis (€ 0)")?.count||0;
+  add("context","Parkeerkosten finaledag","Gemiddeld "+eur(parking.average)+", mediaan "+eur(parking.median)+" per bestuurder met ingevulde kosten (n="+parking.count+"). "+free+" van "+parking.count+" ("+pct(free,parking.count)+"%) parkeerde gratis.",{id:"q70",n:parking.count,averageEUR:parking.average,medianEUR:parking.median,free});
+ }
+ const walk=m.get("q72");if(walk?.type==="distance"&&walk.count>=minOf(d)&&Number.isFinite(walk.average)&&Number.isFinite(walk.median)){
+  add("context","Loopafstand vanaf parkeerlocatie","Gemiddeld "+fmt(walk.average)+" meter, mediaan "+fmt(walk.median)+" meter enkele reis (n="+walk.count+").",{id:"q72",n:walk.count,averageMeters:walk.average,medianMeters:walk.median});
+ }
  share("q2",["Sterk toegenomen","Enigszins toegenomen"],"Motivatie tijdens seizoen","context","geeft aan dat de motivatie is toegenomen.");
  share("q2",["Enigszins afgenomen","Sterk afgenomen"],"Afgenomen motivatie","attention","geeft aan dat de motivatie is afgenomen.");
  share("q62",schema.questions.find(q=>q.id==="q62").options.slice(3,5),"Draagvlak voor centrale website","context","beoordeelt het websiteconcept positief of zeer positief.");
@@ -165,7 +177,8 @@ export function exportRows(data){
   const items=new Map(d.items.map(x=>[x.id,x]));for(const q of d.questions){const section=data.questionnaire.sections[q.section],score=items.get(q.id);
    if(q.suppressed){add("Vraag",group,section,q.id,q.label,"","","","Afgeschermd");continue;}
    if(q.type==="text"){add("Open vraag",group,section,q.id,q.label,"",q.count,"",q.commentsExcluded?"Toelichtingen niet geëxporteerd":"Losse toelichtingen");for(const t of q.comments||[])add("Toelichting",group,section,q.id,q.label,t,"","","Niet gekoppeld");}
-   else for(const c of q.counts||[])add("Antwoord",group,section,q.id,q.label,c.option,c.count,score?round(score.grade):"","Aantal antwoorden: "+q.count);
+   else {if(["currency","distance"].includes(q.type)){add("Meting",group,section,q.id,q.label,"Gemiddelde",q.count,"",q.unit+": "+q.average);add("Meting",group,section,q.id,q.label,"Mediaan",q.count,"",q.unit+": "+q.median);}
+    for(const c of q.counts||[])add("Antwoord",group,section,q.id,q.label,c.option,c.count,score?round(score.grade):"","Aantal antwoorden: "+q.count);}
   }
   for(const f of d.findings)add("Conclusie",group,"",f.evidence.id||"",f.title,f.body,"","",f.kind);
  }

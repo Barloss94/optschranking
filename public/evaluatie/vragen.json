@@ -868,6 +868,88 @@
       ]
     },
     {
+      "id": "q67",
+      "section": 6,
+      "label": "Hoe ben je bij de Ranking Finale gekomen?",
+      "type": "single",
+      "options": [
+        "Auto",
+        "Fiets",
+        "Openbaar vervoer",
+        "Lopend",
+        "Anders"
+      ],
+      "gate": [
+        "q34",
+        "Ja"
+      ]
+    },
+    {
+      "id": "q68",
+      "section": 6,
+      "label": "Was je zelf de bestuurder van de auto of ben je meegereden?",
+      "type": "single",
+      "options": [
+        "Ik was zelf de bestuurder",
+        "Ik ben meegereden"
+      ],
+      "gate": [
+        "q67",
+        "Auto"
+      ]
+    },
+    {
+      "id": "q69",
+      "section": 6,
+      "label": "Waar heb je je auto geparkeerd?",
+      "type": "text",
+      "info": "Noem de parkeergarage, het parkeerterrein, de straat of parkeerzone. Vermeld geen kenteken, huisnummer of andere persoonlijke gegevens.",
+      "gate": [
+        "q68",
+        "Ik was zelf de bestuurder"
+      ]
+    },
+    {
+      "id": "q71",
+      "section": 6,
+      "label": "Wat voor type parkeerlocatie was dit?",
+      "type": "single",
+      "options": [
+        "Parkeergarage",
+        "Parkeerplaats",
+        "P+R",
+        "Straatparkeren",
+        "Anders",
+        "Weet ik niet"
+      ],
+      "gate": [
+        "q68",
+        "Ik was zelf de bestuurder"
+      ]
+    },
+    {
+      "id": "q70",
+      "section": 6,
+      "label": "Wat waren de totale parkeerkosten voor de periode dat je geparkeerd stond tijdens de Ranking Finale?",
+      "type": "currency",
+      "info": "Vul het totale bedrag in euro's in, niet het uurtarief. Vul 0 in als je gratis hebt geparkeerd. Laat leeg als je het bedrag niet meer weet.",
+      "gate": [
+        "q68",
+        "Ik was zelf de bestuurder"
+      ]
+    },
+    {
+      "id": "q72",
+      "section": 6,
+      "label": "Wat was de loopafstand vanaf de parkeerlocatie tot de finalelocatie?",
+      "type": "distance",
+      "info": "Vul de geschatte enkele loopafstand in meters in. Bijvoorbeeld 500 voor 500 meter. Laat leeg als je de afstand niet weet.",
+      "gate": [
+        "q68",
+        "Ik was zelf de bestuurder"
+      ]
+    },
+    {
       "id": "q37",
       "section": 6,
       "label": "Hoe beoordeel je de verzorging tijdens de Ranking Finale?",

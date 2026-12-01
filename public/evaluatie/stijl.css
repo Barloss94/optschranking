@@ -17,3 +17,5 @@
 .report-category-count{flex-shrink:0;font-size:.78rem;color:var(--muted);font-weight:500}
 .report-category-body{padding:0 12px 12px}.report-category-body>.question{margin:12px 0 0}
 @media(max-width:520px){.report-category-summary{flex-wrap:wrap;gap:8px;padding:12px}.report-category-count{margin-left:21px;flex-basis:100%}.report-category-body{padding:0 7px 7px}.report-category-body>.question{padding:13px}}
+
+.numeric-wrap{display:flex;align-items:center;gap:12px}.numeric-input{display:block;width:min(100%,240px);padding:12px;border:1px solid var(--line);border-radius:9px;background:#0e1622;color:var(--text);min-height:44px}
