@@ -1,4 +1,4 @@
-import {overviewScores,toReportGrade,GROUPS,METHOD,buildFindings,buildComparisons,makeAnalysisExport,exportRows,responseRatio} from "./analyse.js?v=6";
+import {overviewScores,toReportGrade,GROUPS,METHOD,buildFindings,buildComparisons,makeAnalysisExport,exportRows,responseRatio} from "./analyse.js?v=7";
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.108.1";
 const ROOT="https://lnlaqrljtwrxtfsyotnn.supabase.co",API=ROOT+"/functions/v1/ranking-evaluation";
 const client=createClient(ROOT,"sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI",{auth:{detectSessionInUrl:false}});
@@ -37,7 +37,7 @@ function render(d){
    const section=el("section","question");section.append(el("h3","",q.label));
    if(q.suppressed){section.append(el("p","small","Te weinig antwoorden om dit resultaat te tonen."));content.append(section);continue;}
    section.append(el("p","small",q.count+" antwoorden"+(!["currency","distance","duration"].includes(q.type)&&q.average!==null&&q.average!==undefined?" · gemiddeld "+q.average.toLocaleString("nl-NL"):"")));
-   if(["currency","distance","duration"].includes(q.type)){const format=v=>q.type==="currency"?v.toLocaleString("nl-NL",{style:"currency",currency:"EUR"}):v.toLocaleString("nl-NL",{maximumFractionDigits:1})+(q.type==="duration"?" min":" m");section.append(el("p","notice","Gemiddeld: "+format(q.average)+" · Mediaan: "+format(q.median)));}
+   if(["currency","distance","duration"].includes(q.type)){const format=v=>q.type==="currency"?v.toLocaleString("nl-NL",{style:"currency",currency:"EUR"})+(q.unit==="EUR/uur"?" / uur":q.unit==="EUR/dag"?" / dag":""):v.toLocaleString("nl-NL",{maximumFractionDigits:1})+(q.type==="duration"?" min":" m");section.append(el("p","notice","Gemiddeld: "+format(q.average)+" · Mediaan: "+format(q.median)));}
    if(q.id==="qwalkCombined"){section.append(el("p","small","Geschatte looptijd: gemiddeld "+q.averageMinutes.toLocaleString("nl-NL")+" min · mediaan "+q.medianMinutes.toLocaleString("nl-NL")+" min. Rekenaanname: "+q.metersPerMinute+" meter per minuut (4,8 km/u). Oorspronkelijke antwoorden worden niet gewijzigd."));}
    if(q.type==="text"){
     const details=el("details"),sum=el("summary","","Toelichtingen bekijken");details.append(sum);for(const v of q.comments||[])details.append(el("p","comment",v));section.append(details);

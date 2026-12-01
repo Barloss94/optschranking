@@ -929,14 +929,72 @@ const SCHEMA={
       ]
     },
     {
-      "id": "q70",
+      "id": "q76",
       "section": 6,
-      "label": "Hoeveel heb je in totaal betaald aan parkeerkosten voor de gehele periode dat je auto geparkeerd stond tijdens de Ranking Finale?",
-      "type": "currency",
-      "info": "Vul het volledige parkeerbedrag in euro's in: vanaf het moment dat je parkeerde tot het moment dat je weer wegreed. Dus NIET de prijs per uur. Voorbeeld: 8 uur parkeren à € 3,00 per uur = € 24,00 totaal. Vul 24,00 in. Heb je gratis geparkeerd? Vul 0,00 in. Weet je het totaalbedrag niet meer? Laat het veld leeg.",
+      "label": "Welk parkeertarief gold op de locatie waar je geparkeerd hebt?",
+      "type": "single",
+      "options": [
+        "Gratis parkeren",
+        "Tarief per uur",
+        "Vast dagtarief",
+        "Uurtarief met maximaal dagtarief",
+        "Ander tarief",
+        "Weet ik niet meer"
+      ],
+      "info": "Kies het tarief dat voor jouw parkeerperiode gold. Een dagtarief is een vast bedrag, ongeacht de parkeerduur binnen de geldigheidsperiode.",
       "gate": [
         "q68",
         "Ik was zelf de bestuurder"
+      ]
+    },
+    {
+      "id": "q77",
+      "section": 6,
+      "label": "Wat was het parkeertarief per uur?",
+      "type": "currency",
+      "info": "Vul uitsluitend de prijs voor één uur parkeren in euro's in, niet het totale betaalde bedrag. Bijvoorbeeld 3,00 voor € 3,00 per uur. Laat leeg als je het tarief niet meer weet.",
+      "gate": [
+        "q76",
+        [
+          "Tarief per uur",
+          "Uurtarief met maximaal dagtarief"
+        ]
+      ]
+    },
+    {
+      "id": "q78",
+      "section": 6,
+      "label": "Wat was het vaste parkeertarief per dag?",
+      "type": "currency",
+      "info": "Vul het vaste bedrag voor één dag parkeren in euro's in, ongeacht hoelang je geparkeerd stond. Bijvoorbeeld 12,50. Laat leeg als je het tarief niet meer weet.",
+      "gate": [
+        "q76",
+        "Vast dagtarief"
+      ]
+    },
+    {
+      "id": "q79",
+      "section": 6,
+      "label": "Wat was het maximale parkeertarief per dag?",
+      "type": "currency",
+      "info": "Vul het maximumbedrag in euro's in dat voor één dag parkeren in rekening werd gebracht, bijvoorbeeld 20,00. Laat leeg als je het maximum niet meer weet.",
+      "gate": [
+        "q76",
+        "Uurtarief met maximaal dagtarief"
+      ]
+    },
+    {
+      "id": "q70",
+      "section": 6,
+      "label": "Hoeveel heb je in totaal betaald aan parkeerkosten?",
+      "type": "currency",
+      "info": "Alleen als je het tarief niet kent of een ander tarief gold: vul het totale betaalde bedrag voor de volledige parkeerperiode in, niet de prijs per uur. Laat leeg als je het bedrag niet meer weet.",
+      "gate": [
+        "q76",
+        [
+          "Ander tarief",
+          "Weet ik niet meer"
+        ]
       ]
     },
     {
@@ -1505,7 +1563,7 @@ const reply=(body:any,status=200)=>new Response(JSON.stringify(body),{status,hea
 const phase=async()=>{const {data,error}=await db.from("ranking_evaluation_settings").select("phase").eq("survey_key",SURVEY_KEY).single();if(error)throw error;return data.phase;};
 async function admin(req:Request){const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");if(!token)return false;const client=createClient(url,pub,{auth:{persistSession:false,autoRefreshToken:false}});const {data:{user},error}=await client.auth.getUser(token);if(error||!user)return false;const r=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();return !r.error&&r.data?.role==="admin";}
 const present=(v:any)=>typeof v==="string"?v.trim().length>0:Array.isArray(v)?v.length>0:false;
-const gate=(q:any,a:any):boolean=>!!q&&(!q.gate||(a[q.gate[0]]===q.gate[1]&&gate(Q.find(x=>x.id===q.gate[0]),a)));
+const gate=(q:any,a:any):boolean=>!!q&&(!q.gate||((Array.isArray(q.gate[1])?q.gate[1].includes(a[q.gate[0]]):a[q.gate[0]]===q.gate[1])&&gate(Q.find(x=>x.id===q.gate[0]),a)));
 const numericType=(t:string)=>t==="currency"||t==="distance"||t==="duration";
 const numericValue=(v:any,t:string):number|null=>{if(typeof v!=="string")return null;const s=v.trim();const pattern=t==="currency"?/^\d{1,6}(?:[.,]\d{1,2})?$/:/^\d{1,6}$/;return pattern.test(s)&&(t!=="duration"||Number(s)<=1440)?Number(s.replace(",",".")):null;};
 const follow=(f:any,v:any)=>(Array.isArray(v)?v:[v]).some(x=>f.values.includes(x));
@@ -1556,8 +1614,8 @@ function aggregate(rows:any[],group:string,test:boolean){
    const otherAmounts=rest.map(read).map(v=>numericValue(v,kind)).filter((x:any)=>x!==null).length;
    if(amounts.length<min||(!isAll&&otherAmounts<min)){list.push({id,label,section:q.section,type:kind,suppressed:true});return;}
    const n=amounts.length,avg=amounts.reduce((a,b)=>a+b,0)/n,median=(amounts[Math.floor((n-1)/2)]+amounts[Math.floor(n/2)])/2;
-   const bands:[string,(x:number)=>boolean][]=kind==="currency"?[["Gratis (€ 0)",x=>x===0],["Meer dan € 0 t/m € 5",x=>x>0&&x<=5],["Meer dan € 5 t/m € 10",x=>x>5&&x<=10],["Meer dan € 10 t/m € 20",x=>x>10&&x<=20],["Meer dan € 20",x=>x>20]]:kind==="duration"?[["0–4 minuten",x=>x<5],["5–9 minuten",x=>x>=5&&x<10],["10–14 minuten",x=>x>=10&&x<15],["15–29 minuten",x=>x>=15&&x<30],["30 minuten of langer",x=>x>=30]]:[["0–250 meter",x=>x<=250],["251–500 meter",x=>x>250&&x<=500],["501–1.000 meter",x=>x>500&&x<=1000],["1.001–2.000 meter",x=>x>1000&&x<=2000],["Meer dan 2.000 meter",x=>x>2000]];
-   list.push({id,label,section:q.section,type:kind,count:n,average:Math.round(avg*100)/100,median:Math.round(median*100)/100,unit:kind==="currency"?"EUR":kind==="duration"?"min":"m",counts:bands.map(([option,match])=>({option,count:amounts.filter(match).length}))});return;
+   const bands:[string,(x:number)=>boolean][]=kind==="currency"&&id==="q77"?[["€ 0 t/m € 1 per uur",x=>x<=1],["Meer dan € 1 t/m € 2 per uur",x=>x>1&&x<=2],["Meer dan € 2 t/m € 3 per uur",x=>x>2&&x<=3],["Meer dan € 3 t/m € 5 per uur",x=>x>3&&x<=5],["Meer dan € 5 per uur",x=>x>5]]:kind==="currency"?[["€ 0",x=>x===0],["Meer dan € 0 t/m € 5",x=>x>0&&x<=5],["Meer dan € 5 t/m € 10",x=>x>5&&x<=10],["Meer dan € 10 t/m € 20",x=>x>10&&x<=20],["Meer dan € 20",x=>x>20]]:kind==="duration"?[["0–4 minuten",x=>x<5],["5–9 minuten",x=>x>=5&&x<10],["10–14 minuten",x=>x>=10&&x<15],["15–29 minuten",x=>x>=15&&x<30],["30 minuten of langer",x=>x>=30]]:[["0–250 meter",x=>x<=250],["251–500 meter",x=>x>250&&x<=500],["501–1.000 meter",x=>x>500&&x<=1000],["1.001–2.000 meter",x=>x>1000&&x<=2000],["Meer dan 2.000 meter",x=>x>2000]];
+   list.push({id,label,section:q.section,type:kind,count:n,average:Math.round(avg*100)/100,median:Math.round(median*100)/100,unit:kind==="currency"?(id==="q77"?"EUR/uur":["q78","q79"].includes(id)?"EUR/dag":"EUR"):kind==="duration"?"min":"m",counts:bands.map(([option,match])=>({option,count:amounts.filter(match).length}))});return;
   }
   if(kind==="text"){if(!isAll)return;const comments=vals.map((v:string)=>secureText(v)).filter(Boolean).sort((a:string,b:string)=>a.localeCompare(b,"nl"));list.push({id,label,section:q.section,type:kind,count:comments.length,comments});return;}
   const counts=(options||[]).map(option=>({option,count:vals.filter(v=>Array.isArray(v)?v.includes(option):v===option).length}));
@@ -1582,7 +1640,7 @@ function aggregate(rows:any[],group:string,test:boolean){
    continue;
   }
   if(q.type==="matrix"){q.rows.forEach((row:string,i:number)=>result(q,q.id+"."+i,q.label+" – "+row,"single",r=>r[q.id]?.[i],q.options));}
-  else if(q.type!=="text"||isAll)result(q,q.id,q.label,q.type,r=>r[q.id],q.options);
+  else if(q.type!=="text"||isAll)result(q,q.id,q.label,q.type,r=>(q.id==="q70"&&r.q76===undefined)||gate(q,r)?r[q.id]:undefined,q.options);
   if(isAll)for(const f of q.follow||[])result(q,f.id,f.label,"text",r=>r[f.id]);
  }
  const combinedQ={section:6};

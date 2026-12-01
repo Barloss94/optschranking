@@ -4,7 +4,7 @@ const PREVIEW=new URLSearchParams(location.search).get("preview")==="1";
 const $=id=>document.getElementById(id);
 let schema,section=0,answers={},busy=false,finished=false,client;
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
-const gate=q=>!!q&&(!q.gate||(answers[q.gate[0]]===q.gate[1]&&gate(schema.questions.find(x=>x.id===q.gate[0]))));
+const gate=q=>!!q&&(!q.gate||((Array.isArray(q.gate[1])?q.gate[1].includes(answers[q.gate[0]]):answers[q.gate[0]]===q.gate[1])&&gate(schema.questions.find(x=>x.id===q.gate[0]))));
 const numericType=t=>t==="currency"||t==="distance"||t==="duration";
 const numericValue=(v,t)=>{if(typeof v!=="string")return null;const s=v.trim();const pattern=t==="currency"?/^\d{1,6}(?:[.,]\d{1,2})?$/:/^\d{1,6}$/;return pattern.test(s)&&(t!=="duration"||Number(s)<=1440)?Number(s.replace(",",".")):null;};
 const active=(q,f)=>(Array.isArray(answers[q.id])?answers[q.id]:[answers[q.id]]).some(x=>f.values.includes(x));
@@ -20,7 +20,7 @@ function changed(q){const card=$("question-"+q.id);card?.classList.remove("inval
 function makeQuestion(q){const card=el("section","question");card.id="question-"+q.id;card.setAttribute("aria-labelledby","title-"+q.id);const heading=el("h3");heading.id="title-"+q.id;heading.append(el("span","num","Vraag "+(schema.questions.indexOf(q)+1)),document.createTextNode(q.label));if(q.type==="text"||numericType(q.type))heading.append(document.createTextNode(" "),el("span","optional","(optioneel)"));card.append(heading);if(q.info)card.append(el("p","notice",q.info));
  if(q.type==="text"){const t=textInput(q.id);t.setAttribute("aria-labelledby",heading.id);card.append(t)}
  else if(numericType(q.type)){
- const input=el("input","numeric-input");input.type="text";input.inputMode=q.type==="currency"?"decimal":"numeric";input.id=q.id;input.maxLength=q.type==="currency"?9:6;input.placeholder=q.type==="currency"?"Bijv. 12,50":q.type==="duration"?"Bijv. 8":"Bijv. 500";input.value=answers[q.id]||"";input.setAttribute("aria-labelledby",heading.id);input.oninput=()=>{answers[q.id]=input.value;changed(q)};const wrap=el("div","numeric-wrap");wrap.append(input,el("span","",q.type==="currency"?"EUR":q.type==="duration"?"minuten":"meter"));card.append(wrap);
+ const input=el("input","numeric-input");input.type="text";input.inputMode=q.type==="currency"?"decimal":"numeric";input.id=q.id;input.maxLength=q.type==="currency"?9:6;input.placeholder=q.type==="currency"?"Bijv. 12,50":q.type==="duration"?"Bijv. 8":"Bijv. 500";input.value=answers[q.id]||"";input.setAttribute("aria-labelledby",heading.id);input.oninput=()=>{answers[q.id]=input.value;changed(q)};const wrap=el("div","numeric-wrap");wrap.append(input,el("span","",q.type==="currency"?(q.id==="q77"?"EUR/uur":["q78","q79"].includes(q.id)?"EUR/dag":"EUR"):q.type==="duration"?"minuten":"meter"));card.append(wrap);
  }else if(q.type==="single"||q.type==="multi"){
    if(q.type==="multi")card.append(el("p","small",q.max?"Kies maximaal "+q.max+" antwoorden.":"Meerdere antwoorden mogelijk."));
    const field=el("div");field.setAttribute("role","group");field.setAttribute("aria-labelledby",heading.id);

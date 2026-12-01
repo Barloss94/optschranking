@@ -928,14 +928,72 @@
       ]
     },
     {
-      "id": "q70",
+      "id": "q76",
       "section": 6,
-      "label": "Hoeveel heb je in totaal betaald aan parkeerkosten voor de gehele periode dat je auto geparkeerd stond tijdens de Ranking Finale?",
-      "type": "currency",
-      "info": "Vul het volledige parkeerbedrag in euro's in: vanaf het moment dat je parkeerde tot het moment dat je weer wegreed. Dus NIET de prijs per uur. Voorbeeld: 8 uur parkeren à € 3,00 per uur = € 24,00 totaal. Vul 24,00 in. Heb je gratis geparkeerd? Vul 0,00 in. Weet je het totaalbedrag niet meer? Laat het veld leeg.",
+      "label": "Welk parkeertarief gold op de locatie waar je geparkeerd hebt?",
+      "type": "single",
+      "options": [
+        "Gratis parkeren",
+        "Tarief per uur",
+        "Vast dagtarief",
+        "Uurtarief met maximaal dagtarief",
+        "Ander tarief",
+        "Weet ik niet meer"
+      ],
+      "info": "Kies het tarief dat voor jouw parkeerperiode gold. Een dagtarief is een vast bedrag, ongeacht de parkeerduur binnen de geldigheidsperiode.",
       "gate": [
         "q68",
         "Ik was zelf de bestuurder"
+      ]
+    },
+    {
+      "id": "q77",
+      "section": 6,
+      "label": "Wat was het parkeertarief per uur?",
+      "type": "currency",
+      "info": "Vul uitsluitend de prijs voor één uur parkeren in euro's in, niet het totale betaalde bedrag. Bijvoorbeeld 3,00 voor € 3,00 per uur. Laat leeg als je het tarief niet meer weet.",
+      "gate": [
+        "q76",
+        [
+          "Tarief per uur",
+          "Uurtarief met maximaal dagtarief"
+        ]
+      ]
+    },
+    {
+      "id": "q78",
+      "section": 6,
+      "label": "Wat was het vaste parkeertarief per dag?",
+      "type": "currency",
+      "info": "Vul het vaste bedrag voor één dag parkeren in euro's in, ongeacht hoelang je geparkeerd stond. Bijvoorbeeld 12,50. Laat leeg als je het tarief niet meer weet.",
+      "gate": [
+        "q76",
+        "Vast dagtarief"
+      ]
+    },
+    {
+      "id": "q79",
+      "section": 6,
+      "label": "Wat was het maximale parkeertarief per dag?",
+      "type": "currency",
+      "info": "Vul het maximumbedrag in euro's in dat voor één dag parkeren in rekening werd gebracht, bijvoorbeeld 20,00. Laat leeg als je het maximum niet meer weet.",
+      "gate": [
+        "q76",
+        "Uurtarief met maximaal dagtarief"
+      ]
+    },
+    {
+      "id": "q70",
+      "section": 6,
+      "label": "Hoeveel heb je in totaal betaald aan parkeerkosten?",
+      "type": "currency",
+      "info": "Alleen als je het tarief niet kent of een ander tarief gold: vul het totale betaalde bedrag voor de volledige parkeerperiode in, niet de prijs per uur. Laat leeg als je het bedrag niet meer weet.",
+      "gate": [
+        "q76",
+        [
+          "Ander tarief",
+          "Weet ik niet meer"
+        ]
       ]
     },
     {
