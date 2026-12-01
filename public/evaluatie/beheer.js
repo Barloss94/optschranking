@@ -10,7 +10,37 @@ async function call(action,options={},group){const {data:{session}}=await client
 function resetReport(){reports={};$("analysisExport").disabled=true;$("jsonExport").disabled=true;$("conclusions").replaceChildren(el("p","small","Nog geen vrijgegeven resultaten."));$("comparisons").replaceChildren(el("p","small","Nog geen vrijgegeven groepsresultaten."));report=null;$("csv").disabled=true;$("report").replaceChildren();$("reportInfo").textContent="";const host=$("overview");host.replaceChildren();if(schema)renderOverview({questions:[],test:mode==="test-results"});else host.hidden=true;}
 async function status(){const d=await call("admin-status");phase=d.phase;$("phase").textContent={draft:"Concept",open:"Geopend",closed:"Gesloten"}[phase]||phase;$("count").textContent=d.count;$("tests").textContent=d.test_count;$("open").hidden=phase!=="draft";$("close").hidden=phase!=="open";$("phaseInfo").textContent=phase==="draft"?"De enquête is nog gesloten voor spelers. Test eerst de vragenlijst.":phase==="open"?"Spelers kunnen de enquête invullen. De inhoudelijke resultaten blijven afgeschermd.":"De enquête is definitief gesloten. De resultaten kunnen nu worden bekeken.";$("login").hidden=true;$("dash").hidden=false;}
 async function load(){const seq=++serial;resetReport();$("real").classList.toggle("secondary",mode!=="results");$("test").classList.toggle("secondary",mode!=="test-results");$("clear").hidden=mode!=="test-results";if(mode==="results"&&phase!=="closed"){$("reportInfo").textContent="Echte resultaten zijn pas beschikbaar na definitieve sluiting.";return}try{const selected=$("group").value;const d=await call(mode,{},selected);if(seq!==serial)return;report=d;reports[selected]=d;if(d.suppressed){$("reportInfo").textContent="Onvoldoende respondenten in deze groep of de vergelijkingsgroep. Resultaten afgeschermd.";await loadGroups(seq,selected);return}$("reportInfo").textContent=d.count+" respondenten · "+(d.test?"Proefresultaten":"Echte resultaten")+" · losse antwoorden per vraag";$("csv").disabled=false;render(d);renderConclusions(d);await loadGroups(seq,selected)}catch(e){if(seq===serial){$("reportInfo").textContent="Resultaten konden niet worden geladen: "+e.message;message(e.message,true)}}}
-function render(d){renderOverview(d);let last=-1;for(const q of d.questions){if(q.section!==last){last=q.section;$("report").append(el("h2","report-heading",schema.sections[last]))}const section=el("section","question");section.append(el("h3","",q.label));if(q.suppressed){section.append(el("p","small","Te weinig antwoorden om dit resultaat te tonen."));$("report").append(section);continue}section.append(el("p","small",q.count+" antwoorden"+(q.average!==null&&q.average!==undefined?" · gemiddeld "+q.average.toLocaleString("nl-NL"):"")));if(q.type==="text"){const details=el("details"),sum=el("summary","","Toelichtingen bekijken");details.append(sum);for(const v of q.comments||[])details.append(el("p","comment",v));section.append(details)}else{for(const c of q.counts||[]){const row=el("div","bar-row");const n=c.count;row.append(el("span","",c.option),el("strong","",String(n)));const bar=el("div","bar"),fill=el("span");fill.style.width=(q.count?Math.min(100,n/q.count*100):0)+"%";bar.append(fill);row.append(bar);section.append(row)}}$("report").append(section)}}
+function render(d){
+ renderOverview(d);
+ const host=$("report");host.replaceChildren();
+ const groups=new Map();
+ for(const q of d.questions||[]){if(!groups.has(q.section))groups.set(q.section,[]);groups.get(q.section).push(q);}
+ if(!groups.size){host.append(el("p","small","Geen vrijgegeven vraagresultaten."));return;}
+ const toolbar=el("div","toolbar report-controls"),openAll=el("button","secondary","Alles uitklappen"),closeAll=el("button","secondary","Alles inklappen");
+ openAll.type=closeAll.type="button";toolbar.append(openAll,closeAll);host.append(toolbar);
+ const panels=[];
+ for(const [index,questions] of [...groups.entries()].sort((a,b)=>a[0]-b[0])){
+  const category=el("details","report-category"),summary=el("summary","report-category-summary"),heading=el("span","report-category-title",schema.sections[index]||"Onderdeel "+(index+1)),count=el("span","report-category-count",questions.length+" resultaatregels");
+  const content=el("div","report-category-body");summary.append(heading,count);category.append(summary,content);panels.push(category);
+  for(const q of questions){
+   const section=el("section","question");section.append(el("h3","",q.label));
+   if(q.suppressed){section.append(el("p","small","Te weinig antwoorden om dit resultaat te tonen."));content.append(section);continue;}
+   section.append(el("p","small",q.count+" antwoorden"+(q.average!==null&&q.average!==undefined?" · gemiddeld "+q.average.toLocaleString("nl-NL"):"")));
+   if(q.type==="text"){
+    const details=el("details"),sum=el("summary","","Toelichtingen bekijken");details.append(sum);for(const v of q.comments||[])details.append(el("p","comment",v));section.append(details);
+   }else{
+    for(const c of q.counts||[]){const row=el("div","bar-row"),n=c.count;row.append(el("span","",c.option),el("strong","",String(n)));const bar=el("div","bar"),fill=el("span");fill.style.width=(q.count?Math.min(100,n/q.count*100):0)+"%";bar.append(fill);row.append(bar);section.append(row);}
+   }
+   content.append(section);
+  }
+  host.append(category);
+ }
+ const sync=()=>{openAll.disabled=panels.every(p=>p.open);closeAll.disabled=panels.every(p=>!p.open);};
+ openAll.onclick=()=>{for(const p of panels)p.open=true;sync();};
+ closeAll.onclick=()=>{for(const p of panels)p.open=false;sync();};
+ for(const p of panels)p.addEventListener("toggle",sync);
+ sync();
+}
 function renderOverview(d){
  const data=overviewScores(d,schema),host=$("overview");host.replaceChildren();host.hidden=false;
  const top=el("div","metrics overview-metrics");
