@@ -1368,11 +1368,14 @@ const SCHEMA={
   ]
 } as any;
 const Q=SCHEMA.questions as any[];
+// The reference population follows the survey season, not the current active ranking.
+const SURVEY_KEY="ranking_2026";
+const SURVEY_YEAR=Number(SURVEY_KEY.split("_")[1]);
 const url=Deno.env.get("SUPABASE_URL")!, service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, pub=Deno.env.get("SUPABASE_ANON_KEY")!;
 const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization,apikey,content-type","Access-Control-Allow-Methods":"GET,POST,OPTIONS","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 const reply=(body:any,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
-const phase=async()=>{const {data,error}=await db.from("ranking_evaluation_settings").select("phase").eq("survey_key","ranking_2026").single();if(error)throw error;return data.phase;};
+const phase=async()=>{const {data,error}=await db.from("ranking_evaluation_settings").select("phase").eq("survey_key",SURVEY_KEY).single();if(error)throw error;return data.phase;};
 async function admin(req:Request){const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");if(!token)return false;const client=createClient(url,pub,{auth:{persistSession:false,autoRefreshToken:false}});const {data:{user},error}=await client.auth.getUser(token);if(error||!user)return false;const r=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();return !r.error&&r.data?.role==="admin";}
 const present=(v:any)=>typeof v==="string"?v.trim().length>0:Array.isArray(v)?v.length>0:false;
 const gate=(q:any,a:any)=>!q.gate||a[q.gate[0]]===q.gate[1];
@@ -1449,8 +1452,8 @@ Deno.serve(async req=>{
     const {error}=await db.rpc("ranking_evaluation_submit",{p_answers:answers,p_test:true});if(error)throw error;return reply({ok:true,preview:true},201);
   }
   if(action==="admin-status"&&req.method==="GET"){
-   const [real,test]=await Promise.all([db.from("ranking_evaluation_responses").select("id",{count:"exact",head:true}).eq("is_test",false),db.from("ranking_evaluation_responses").select("id",{count:"exact",head:true}).eq("is_test",true)]);
-   if(real.error||test.error)throw Error("Count failed");return reply({phase:await phase(),count:real.count,test_count:test.count});
+   const [real,test,population]=await Promise.all([db.from("ranking_evaluation_responses").select("id",{count:"exact",head:true}).eq("is_test",false),db.from("ranking_evaluation_responses").select("id",{count:"exact",head:true}).eq("is_test",true),db.rpc("ranking_evaluation_population",{p_year:SURVEY_YEAR})]);
+   if(real.error||test.error)throw Error("Count failed");return reply({phase:await phase(),count:real.count,test_count:test.count,survey_year:SURVEY_YEAR,population:population.error?null:population.data});
   }
   if(action==="transition"&&req.method==="POST"){const body=await req.json();if(!["open","closed"].includes(body?.phase))return reply({error:"Ongeldige status."},400);const {data,error}=await db.rpc("ranking_evaluation_transition",{p_phase:body.phase});if(error)throw error;if(!data)return reply({error:"Deze statuswijziging is niet toegestaan."},409);return reply({ok:true,phase:await phase()});}
   if(action==="clear-tests"&&req.method==="POST"){const {error}=await db.from("ranking_evaluation_responses").delete().eq("is_test",true);if(error)throw error;return reply({ok:true});}

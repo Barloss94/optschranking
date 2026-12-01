@@ -34,12 +34,10 @@ export const toReportGrade=score=>1+(score-1)*2.25;
 
 export const GROUPS={all:"Alle respondenten",finalists:"Finalisten",nonfinalists:"Niet-finalisten",team:"Team Event-deelnemers",nonteam:"Geen Team Event-deelname"};
 export const PAIRS=[["finalists","nonfinalists"],["team","nonteam"]];
-// Fixed reference population, verified from season 2026 completed round results
-// UNION team event results, deduplicated by player_id and round_id, on 2026-12-01.
-export const POPULATION=Object.freeze({season:2026,minimumParticipations:5,eligiblePlayers:51,uniquePlayers:63,participations:1204,rounds:37,verifiedOn:"2026-12-01"});
-export function responseRatio(count){return Number.isInteger(count)&&count>=0?count/POPULATION.eligiblePlayers*100:null;}
+// The server supplies a freshly calculated population for the survey season.
+export function responseRatio(count,population){return Number.isInteger(count)&&count>=0&&Number.isInteger(population?.eligiblePlayers)&&population.eligiblePlayers>0?count/population.eligiblePlayers*100:null;}
 export const METHOD={
- responseReference:"Referentiegroep: 51 unieke spelers met minstens 5 gespeelde voorrondes in 2026; Team Event telt éénmaal mee per speler. Vastgesteld op 1 december 2026 uit de Ranking-uitslagen. De verhouding inzendingen / 51 is indicatief: anonimiteit verhindert controle van individuele deelname of dubbele inzendingen. Geen koppeling aan spelersaccounts. Testresultaten zijn uitsluitend simulaties.",
+ responseReference:"Referentiegroep: unieke spelers met meer dan 10 gespeelde voorrondes in het enquêteseizoen; Team Event telt éénmaal mee per speler. Automatisch berekend uit de Ranking-uitslagen. De verhouding inzendingen / referentiegroep is indicatief: anonimiteit verhindert controle van individuele deelname of dubbele inzendingen. Geen koppeling aan spelersaccounts. Testresultaten zijn uitsluitend simulaties.",
  minimumReal:5,minimumTest:1,section:"Iedere beoordelingsvraag weegt even zwaar; beschikbare rijen van matrices worden eerst gemiddeld. Alleen zichtbare geldige antwoorden worden meegenomen.",
  grade:"1 + (gemiddelde vijfpuntsscore − 1) × 2,25; pas bij weergave afronden op één decimaal.",
  preference:"Voor de 12 voorkeursschalen: [1,3,5,3,1]. De middelste optie is optimaal; oorspronkelijke antwoordverdelingen blijven behouden.",
@@ -78,13 +76,13 @@ export function ratedItems(d,schema){
  }
  return out;
 }
-export function buildFindings(d,schema){
+export function buildFindings(d,schema,population=null){
  if(!visible(d))return [];
  const out=[],add=(kind,title,body,evidence={})=>out.push({kind,title,body,evidence});
  const m=reportMap(d),o=overviewScores(d,schema),items=ratedItems(d,schema),parts=o.parts.filter(p=>p.value!==null&&p.index!==9).map(p=>({...p,grade:toReportGrade(p.value)})).sort((a,b)=>b.grade-a.grade);
  if(d.count!==undefined){
   add("context","Omvang van de resultaten",d.count+" "+(d.test?"proefinzending(en)":"inzending(en)")+". Beschrijvende resultaten van respondenten, geen bewezen representativiteit.",{count:d.count});
-  if(d.group==="all"){const ratio=responseRatio(d.count);if(ratio!==null)add("context",d.test?"Gesimuleerde responsverhouding":"Indicatieve responsverhouding",d.count+" inzendingen tegenover "+POPULATION.eligiblePlayers+" spelers met minimaal vijf deelnames: "+fmt(ratio)+"%. "+(d.test?"Dit betreft proefinzendingen, geen werkelijke respons.":"De anonimiteit verhindert controle of iedere inzending van een unieke speler uit de referentiegroep komt."),{count:d.count,reference:POPULATION.eligiblePlayers,percent:round(ratio),test:!!d.test});}
+  if(d.group==="all"){const ratio=responseRatio(d.count,population);if(ratio!==null)add("context",d.test?"Gesimuleerde responsverhouding":"Indicatieve responsverhouding",d.count+" inzendingen tegenover "+population.eligiblePlayers+" spelers met meer dan 10 deelnames: "+fmt(ratio)+"%. "+(d.test?"Dit betreft proefinzendingen, geen werkelijke respons.":"De anonimiteit verhindert controle of iedere inzending van een unieke speler uit de referentiegroep komt."),{count:d.count,reference:population.eligiblePlayers,percent:round(ratio),test:!!d.test});}
  }
  if(parts.length){const hi=parts[0],lo=parts.at(-1),tiesHi=parts.filter(p=>Math.abs(p.grade-hi.grade)<1e-8),tiesLo=parts.filter(p=>Math.abs(p.grade-lo.grade)<1e-8);
  add("positive","Hoogst beoordeelde "+(tiesHi.length>1?"onderdelen":"onderdeel"),tiesHi.map(p=>p.name).join("; ")+" — "+fmt(hi.grade)+"/10. "+tiesHi.map(p=>p.rated+"/"+p.total+" beoordelingsvragen beschikbaar").join("; ")+".",{sections:tiesHi.map(p=>p.index),grade:round(hi.grade)});
@@ -141,17 +139,17 @@ export function buildComparisons(reports,schema){
   return {a,b,available:true,nA:A.count,nB:B.count,sections,items:common.sort((x,y)=>Math.abs(y.difference)-Math.abs(x.difference)),signals:sections.filter(s=>Math.abs(s.difference)>=1).sort((x,y)=>Math.abs(y.difference)-Math.abs(x.difference))};
  });
 }
-export function makeAnalysisExport(reports,schema,includeComments,mode){
+export function makeAnalysisExport(reports,schema,includeComments,mode,population=null){
  const groups={};for(const [key,d] of Object.entries(reports)){
   if(!visible(d)){groups[key]={available:false,reason:d?.error||"Afgeschermd of niet beschikbaar"};continue;}
-  groups[key]={available:true,count:d.count,test:d.test,overview:overviewScores(d,schema),items:ratedItems(d,schema),findings:buildFindings(d,schema),questions:d.questions.map(q=>{if(q.suppressed)return {id:q.id,label:q.label,section:q.section,type:q.type,suppressed:true};if(q.type==="text"){const {comments,...rest}=q;return {...rest,...(includeComments&&key==="all"?{comments:comments||[]}:{commentsExcluded:true})};}return q;})};
+  groups[key]={available:true,count:d.count,test:d.test,overview:overviewScores(d,schema),items:ratedItems(d,schema),findings:buildFindings(d,schema,population),questions:d.questions.map(q=>{if(q.suppressed)return {id:q.id,label:q.label,section:q.section,type:q.type,suppressed:true};if(q.type==="text"){const {comments,...rest}=q;return {...rest,...(includeComments&&key==="all"?{comments:comments||[]}:{commentsExcluded:true})};}return q;})};
  }
- return {format:"OPTSCH Ranking evaluatie analyse 2026",version:2,mode,population:POPULATION,response:visible(reports.all)?{count:reports.all.count,reference:POPULATION.eligiblePlayers,percent:responseRatio(reports.all.count),test:mode==="test-results",indicative:true}:null,commentsIncluded:!!includeComments,method:METHOD,questionnaire:schema,groups,comparisons:buildComparisons(reports,schema)};
+ return {format:"OPTSCH Ranking evaluatie analyse 2026",version:3,mode,population,response:visible(reports.all)&&responseRatio(reports.all.count,population)!==null?{count:reports.all.count,reference:population.eligiblePlayers,percent:responseRatio(reports.all.count,population),test:mode==="test-results",indicative:true}:null,commentsIncluded:!!includeComments,method:METHOD,questionnaire:schema,groups,comparisons:buildComparisons(reports,schema)};
 }
 export function exportRows(data){
  const rows=[["Type","Groep","Onderdeel","Vraag-ID","Vraag / onderwerp","Antwoord / toelichting","Aantal","Score / 10","Overige informatie"]];
  const add=(...r)=>rows.push(r);
- add("Referentiegroep","Alle respondenten","","","Unieke spelers met minimaal vijf deelnames","",data.population.eligiblePlayers,"",JSON.stringify(data.population));
+ add("Referentiegroep","Alle respondenten","","","Unieke spelers met meer dan 10 deelnames","",data.population?.eligiblePlayers??"","",JSON.stringify(data.population));
  if(data.response)add("Respons","Alle respondenten","","",data.response.test?"Gesimuleerde responsverhouding":"Indicatieve responsverhouding",round(data.response.percent)+"%",data.response.count,"","Referentie: "+data.response.reference+"; geen individuele controle");
  for(const [k,v] of Object.entries(data.method))add("Methodiek","","","",k,typeof v==="string"?v:JSON.stringify(v),"","","");
  for(const q of data.questionnaire.questions){

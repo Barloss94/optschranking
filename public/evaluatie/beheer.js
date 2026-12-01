@@ -1,21 +1,23 @@
-import {overviewScores,toReportGrade,GROUPS,METHOD,buildFindings,buildComparisons,makeAnalysisExport,exportRows,POPULATION,responseRatio} from "./analyse.js?v=3";
+import {overviewScores,toReportGrade,GROUPS,METHOD,buildFindings,buildComparisons,makeAnalysisExport,exportRows,responseRatio} from "./analyse.js?v=4";
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.108.1";
 const ROOT="https://lnlaqrljtwrxtfsyotnn.supabase.co",API=ROOT+"/functions/v1/ranking-evaluation";
 const client=createClient(ROOT,"sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI",{auth:{detectSessionInUrl:false}});
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
-let phase="draft", mode="results", report=null, schema, serial=0, firstLoad=true, reports={}, tab="overview";
+let phase="draft", mode="results", report=null, schema, serial=0, firstLoad=true, reports={}, tab="overview", population=null;
 function message(t,err=false){$("status").textContent=t;$("status").classList.toggle("error",err)}
 async function call(action,options={},group){const {data:{session}}=await client.auth.getSession();if(!session)throw Error("Log eerst in.");const url=API+"?action="+encodeURIComponent(action)+(group?"&group="+encodeURIComponent(group):"");const r=await fetch(url,{...options,credentials:"omit",referrerPolicy:"no-referrer",headers:{Authorization:"Bearer "+session.access_token,...(options.headers||{})}});const d=await r.json();if(!r.ok)throw Error(d.error||"Verwerking mislukt.");return d}
 function resetReport(){reports={};$("analysisExport").disabled=true;$("jsonExport").disabled=true;$("conclusions").replaceChildren(el("p","small","Nog geen vrijgegeven resultaten."));$("comparisons").replaceChildren(el("p","small","Nog geen vrijgegeven groepsresultaten."));report=null;$("csv").disabled=true;$("report").replaceChildren();$("reportInfo").textContent="";const host=$("overview");host.replaceChildren();if(schema)renderOverview({questions:[],test:mode==="test-results"});else host.hidden=true;}
 function renderResponseStatus(d){
- const n=POPULATION.eligiblePlayers,real=responseRatio(d.count),test=responseRatio(d.test_count);
- $("population").textContent=String(n);
+ population=d.population??null;
+ const n=population?.eligiblePlayers,real=responseRatio(d.count,population),test=responseRatio(d.test_count,population);
+ $("population").textContent=n==null?"—":String(n);
+ $("populationNote").textContent="Referentie: unieke spelers met meer dan 10 gespeelde Ranking-voorrondes in "+(population?.season??d.survey_year??"het enquêteseizoen")+". Het Team Event telt éénmaal mee per speler. De enquête is anoniem; individuele geschiktheid en dubbele inzendingen zijn niet controleerbaar. De verhouding is indicatief."+(n==null?" Referentie momenteel niet beschikbaar.":n===0?" Nog geen spelers boven de deelnamegrens.":"");
  $("responseRatio").textContent=real===null?"—":fmt(real)+"%";
- $("responseCount").textContent=d.count+" / "+n+" inzendingen";
+ $("responseCount").textContent=d.count+" / "+(n??"—")+" inzendingen";
  $("responseProgress").style.width=(real===null?0:Math.min(100,real))+"%";
  $("testRatio").textContent=test===null?"—":fmt(test)+"%";
- $("testResponseCount").textContent=d.test_count+" / "+n+" · uitsluitend simulatie";
+ $("testResponseCount").textContent=d.test_count+" / "+(n??"—")+" · uitsluitend simulatie";
 }
 async function status(){const d=await call("admin-status");phase=d.phase;$("phase").textContent={draft:"Concept",open:"Geopend",closed:"Gesloten"}[phase]||phase;$("count").textContent=d.count;$("tests").textContent=d.test_count;renderResponseStatus(d);$("open").hidden=phase!=="draft";$("close").hidden=phase!=="open";$("phaseInfo").textContent=phase==="draft"?"De enquête is nog gesloten voor spelers. Test eerst de vragenlijst.":phase==="open"?"Spelers kunnen de enquête invullen. De inhoudelijke resultaten blijven afgeschermd.":"De enquête is definitief gesloten. De resultaten kunnen nu worden bekeken.";$("login").hidden=true;$("dash").hidden=false;}
 async function load(){const seq=++serial;resetReport();$("real").classList.toggle("secondary",mode!=="results");$("test").classList.toggle("secondary",mode!=="test-results");$("clear").hidden=mode!=="test-results";if(mode==="results"&&phase!=="closed"){$("reportInfo").textContent="Echte resultaten zijn pas beschikbaar na definitieve sluiting.";return}try{const selected=$("group").value;const d=await call(mode,{},selected);if(seq!==serial)return;report=d;reports[selected]=d;if(d.suppressed){$("reportInfo").textContent="Onvoldoende respondenten in deze groep of de vergelijkingsgroep. Resultaten afgeschermd.";await loadGroups(seq,selected);return}$("reportInfo").textContent=d.count+" respondenten · "+(d.test?"Proefresultaten":"Echte resultaten")+" · losse antwoorden per vraag";$("csv").disabled=false;render(d);renderConclusions(d);await loadGroups(seq,selected)}catch(e){if(seq===serial){$("reportInfo").textContent="Resultaten konden niet worden geladen: "+e.message;message(e.message,true)}}}
@@ -81,7 +83,7 @@ const tabButtons=[...document.querySelectorAll("[data-result-tab]")];
 for(const b of tabButtons){b.onclick=()=>setTab(b.dataset.resultTab);b.onkeydown=e=>{const i=tabButtons.indexOf(b);let j;if(e.key==="ArrowRight")j=(i+1)%tabButtons.length;else if(e.key==="ArrowLeft")j=(i+tabButtons.length-1)%tabButtons.length;else if(e.key==="Home")j=0;else if(e.key==="End")j=tabButtons.length-1;else return;e.preventDefault();tabButtons[j].click();tabButtons[j].focus();};}
 function renderConclusions(d){
  const host=$("conclusions");host.replaceChildren();
- const findings=buildFindings(d,schema);if(!findings.length){host.append(el("p","small","Nog geen vrijgegeven resultaten."));return;}
+ const findings=buildFindings(d,schema,population);if(!findings.length){host.append(el("p","small","Nog geen vrijgegeven resultaten."));return;}
  host.append(el("h3","","Automatische conclusies"),el("p","small","Beschrijvende signalen voor "+(GROUPS[d.group]||"de gekozen groep")+". "+(d.test?"Dit zijn uitsluitend proefresultaten. ":"")+"Geen AI, causaliteitsclaims of significantietoetsen."));
  const labels={positive:"Sterke punten",attention:"Aandachtspunten",divided:"Verdeelde meningen",context:"Overige bevindingen"};
  for(const kind of ["positive","attention","divided","context"]){const list=findings.filter(f=>f.kind===kind);if(!list.length)continue;host.append(el("h3","report-heading",labels[kind]));for(const f of list){const card=el("article","finding "+kind);card.append(el("h3","",f.title),el("p","",f.body));host.append(card);}}
@@ -129,7 +131,7 @@ function exportData(format){
  if(!Object.values(reports).some(d=>d&&!d.error&&!d.suppressed))return;
  const withText=$("includeComments").checked;
  if(withText&&!confirm("Open antwoorden kunnen herkenbare details bevatten. Controleer het bestand vóór je het deelt of uploadt. Doorgaan met toelichtingen?"))return;
- const d=makeAnalysisExport(reports,schema,withText,mode);
+ const d=makeAnalysisExport(reports,schema,withText,mode,population);
  const filename="OPTSCH_Ranking_Analyse_2026_"+(mode==="test-results"?"TEST":"DEFINITIEF");
  if(format==="json")downloadText(JSON.stringify(d,null,2),filename+".json","application/json;charset=utf-8");
  else downloadText("\ufeff"+exportRows(d).map(row=>row.map(csvCell).join(";")).join("\r\n"),filename+".csv","text/csv;charset=utf-8");
