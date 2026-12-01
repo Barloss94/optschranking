@@ -79,8 +79,8 @@ export function buildFindings(d,schema){
  const m=reportMap(d),o=overviewScores(d,schema),items=ratedItems(d,schema),parts=o.parts.filter(p=>p.value!==null&&p.index!==9).map(p=>({...p,grade:toReportGrade(p.value)})).sort((a,b)=>b.grade-a.grade);
  if(d.count!==undefined)add("context","Omvang van de resultaten",d.count+" "+(d.test?"proefinzending(en)":"inzending(en)")+". Beschrijvende resultaten van respondenten, geen bewezen representativiteit. Er is geen gecontroleerde noemer voor het responspercentage.",{count:d.count});
  if(parts.length){const hi=parts[0],lo=parts.at(-1),tiesHi=parts.filter(p=>Math.abs(p.grade-hi.grade)<1e-8),tiesLo=parts.filter(p=>Math.abs(p.grade-lo.grade)<1e-8);
- add("positive","Hoogst beoordeelde onderdeel"+(tiesHi.length>1?"delen":""),tiesHi.map(p=>p.name).join("; ")+" — "+fmt(hi.grade)+"/10. "+tiesHi.map(p=>p.rated+"/"+p.total+" beoordelingsvragen beschikbaar").join("; ")+".",{sections:tiesHi.map(p=>p.index),grade:round(hi.grade)});
- if(parts.length>1&&hi.grade-lo.grade>1e-8)add("attention","Laagst beoordeelde onderdeel"+(tiesLo.length>1?"delen":""),tiesLo.map(p=>p.name).join("; ")+" — "+fmt(lo.grade)+"/10. Dit is een relatieve rangorde, geen bewijs dat een onderdeel onvoldoende is.",{sections:tiesLo.map(p=>p.index),grade:round(lo.grade)});
+ add("positive","Hoogst beoordeelde "+(tiesHi.length>1?"onderdelen":"onderdeel"),tiesHi.map(p=>p.name).join("; ")+" — "+fmt(hi.grade)+"/10. "+tiesHi.map(p=>p.rated+"/"+p.total+" beoordelingsvragen beschikbaar").join("; ")+".",{sections:tiesHi.map(p=>p.index),grade:round(hi.grade)});
+ if(parts.length>1&&hi.grade-lo.grade>1e-8)add("attention","Laagst beoordeelde "+(tiesLo.length>1?"onderdelen":"onderdeel"),tiesLo.map(p=>p.name).join("; ")+" — "+fmt(lo.grade)+"/10. Dit is een relatieve rangorde, geen bewijs dat een onderdeel onvoldoende is.",{sections:tiesLo.map(p=>p.index),grade:round(lo.grade)});
  }
  const best=[...items].filter(i=>i.grade>=8).sort((a,b)=>b.grade-a.grade).slice(0,5),worst=[...items].filter(i=>i.grade<5.5).sort((a,b)=>a.grade-b.grade).slice(0,5);
  for(const i of best)add("positive","Sterk beoordeeld",schema.sections[i.section]+": "+i.label+" — "+fmt(i.grade)+"/10 (n="+i.n+").",{id:i.id,n:i.n,grade:round(i.grade)});
@@ -144,6 +144,11 @@ export function exportRows(data){
  const rows=[["Type","Groep","Onderdeel","Vraag-ID","Vraag / onderwerp","Antwoord / toelichting","Aantal","Score / 10","Overige informatie"]];
  const add=(...r)=>rows.push(r);
  for(const [k,v] of Object.entries(data.method))add("Methodiek","","","",k,typeof v==="string"?v:JSON.stringify(v),"","","");
+ for(const q of data.questionnaire.questions){
+  const section=data.questionnaire.sections[q.section];
+  add("Vragenlijst","",section,q.id,q.label,"","","",JSON.stringify({type:q.type,info:q.info||"",options:q.options||[],rows:q.rows||[],gate:q.gate||null,max:q.max||null,exclusive:q.exclusive||[]}));
+  for(const f of q.follow||[])add("Vervolgvraag","",section,f.id,f.label,"","","",JSON.stringify({parent:q.id,values:f.values}));
+ }
  for(const [g,d] of Object.entries(data.groups)){
   const group=GROUPS[g]||g;if(!d.available){add("Groep",group,"","","Afgeschermd","","","",d.reason);continue;}
   add("Groep",group,"","","Aantal respondenten","",d.count,"",data.mode);

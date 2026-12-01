@@ -1,4 +1,4 @@
-import {overviewScores,toReportGrade,GROUPS,METHOD,buildFindings,buildComparisons,makeAnalysisExport,exportRows} from "./analyse.js?v=1";
+import {overviewScores,toReportGrade,GROUPS,METHOD,buildFindings,buildComparisons,makeAnalysisExport,exportRows} from "./analyse.js?v=2";
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.108.1";
 const ROOT="https://lnlaqrljtwrxtfsyotnn.supabase.co",API=ROOT+"/functions/v1/ranking-evaluation";
 const client=createClient(ROOT,"sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI",{auth:{detectSessionInUrl:false}});
@@ -55,6 +55,15 @@ async function loadGroups(seq,selected){
  if(seq!==serial)return;
  for(const [group,d] of results)reports[group]=d;
  renderComparisons();
+ const selectedReport=reports[selected];
+ if(selectedReport&&!selectedReport.suppressed&&!selectedReport.error){
+  const host=$("conclusions"),pairs=buildComparisons(reports,schema),signals=pairs.flatMap(p=>(p.signals||[]).map(x=>({...x,pair:p})));
+  host.append(el("h3","report-heading","Opvallende groepsverschillen"),el("p","small","Vergelijking over alle vrijgegeven groepen, onafhankelijk van de gekozen spelersgroep. Alleen dezelfde beschikbare beoordelingsvragen worden vergeleken."));
+  if(!signals.length)host.append(el("p","small",pairs.some(p=>p.available&&p.sections.length)?"Geen beschikbaar groepsverschil van minstens één rapportpunt.":"Onvoldoende vergelijkbare groepsgegevens."));
+  else for(const x of signals.sort((a,b)=>Math.abs(b.difference)-Math.abs(a.difference)).slice(0,5)){
+   const card=el("article","finding divided");card.append(el("h3","",x.label),el("p","",(x.difference>0?GROUPS[x.pair.a]:GROUPS[x.pair.b])+" scoort "+fmt(Math.abs(x.difference))+" rapportpunt(en) hoger dan "+(x.difference>0?GROUPS[x.pair.b]:GROUPS[x.pair.a])+" op "+x.questions+" gemeenschappelijke vragen. Dit is een beschrijvend verschil, geen bewijs van statistische significantie."));host.append(card);
+  }
+ }
  const any=Object.values(reports).some(d=>d&&!d.suppressed&&!d.error);
  $("analysisExport").disabled=!any;$("jsonExport").disabled=!any;
 }
