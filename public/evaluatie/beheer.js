@@ -17,22 +17,24 @@ const extraScales={
  q23:["Veel minder leuk","Minder leuk","Geen verschil","Leuker","Veel leuker"],
  q50:["Helemaal niet bijzonder","Enigszins bijzonder","Redelijk bijzonder","Bijzonder","Zeer bijzonder"]
 };
+const preferenceScales=new Set(["q5","q7","q8","q9","q13","q14","q31","q41","q42","q43","q45","q47"]);
+const preferenceWeights=[1,3,5,3,1];
 function overviewScores(d,schema){
  const min=d.test?1:5;
  const available=new Map((d.questions||[]).filter(r=>!r.suppressed).map(r=>[r.id,r]));
  const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
- function score(id,options){
+ function score(id,options,weights){
   const r=available.get(id);if(!r?.counts)return null;
   let n=0,sum=0;
-  options.forEach((v,i)=>{const count=r.counts.find(c=>c.option===v)?.count||0;n+=count;sum+=(i+1)*count});
+  options.forEach((v,i)=>{const count=r.counts.find(c=>c.option===v)?.count||0;n+=count;sum+=(weights?weights[i]:i+1)*count});
   return n>=min?{value:sum/n,count:n}:null;
  }
- const scale=q=>extraScales[q.id]||((q.options||[]).slice(0,5).length===5&&(q.options||[]).slice(0,5).every((o,i)=>o.startsWith(String(i+1)+" – "))?q.options.slice(0,5):null);
+ const scale=q=>preferenceScales.has(q.id)?q.options.slice(0,5):extraScales[q.id]||((q.options||[]).slice(0,5).length===5&&(q.options||[]).slice(0,5).every((o,i)=>o.startsWith(String(i+1)+" – "))?q.options.slice(0,5):null);
  const parts=schema.sections.map((name,i)=>{
   const candidates=schema.questions.filter(q=>q.section===i&&q.id!=="q62"&&["single","matrix"].includes(q.type)&&scale(q));
   const values=[];
   for(const q of candidates){
-   const options=scale(q),items=q.type==="matrix"?q.rows.map((_,j)=>score(q.id+"."+j,options)):[score(q.id,options)];
+   const options=scale(q),weights=preferenceScales.has(q.id)?preferenceWeights:undefined,items=q.type==="matrix"?q.rows.map((_,j)=>score(q.id+"."+j,options,weights)):[score(q.id,options,weights)];
    const valid=items.filter(Boolean);
    if(valid.length)values.push(mean(valid.map(x=>x.value)));
   }
@@ -59,7 +61,7 @@ function renderOverview(d){
   }
   grid.append(card);
  }
- host.append(grid,el("p","small overview-note","De score per onderdeel is het gemiddelde van de vergelijkbare beoordelingsvragen (1–5). Matrices tellen als één vraag; geen mening, open antwoorden en voorkeursschalen zoals te kort/te lang tellen niet mee. De rapportcijfers (1–10), websitehouding en deelname-intentie worden afzonderlijk weergegeven. Alleen resultaten die volgens de bestaande privacygrenzen zichtbaar zijn, worden gebruikt."));
+ host.append(grid,el("p","small overview-note","De score per onderdeel is het gemiddelde van de vergelijkbare beoordelingsvragen (1–5). Matrices tellen als één vraag. Bij voorkeursschalen telt precies goed (of de balans is goed) als 5, iets te veel/weinig als 3 en veel te veel/weinig als 1; dit geldt ook voor vergelijkbare schalen zoals te kort/te lang en te snel/te langzaam. Geen mening en open antwoorden tellen niet mee. De oorspronkelijke antwoordverdelingen blijven zichtbaar. De rapportcijfers (1–10), websitehouding en deelname-intentie worden afzonderlijk weergegeven. Alleen resultaten die volgens de bestaande privacygrenzen zichtbaar zijn, worden gebruikt."));
 }
 async function enter(){schema??=await fetch("./vragen.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error("Vragenlijst niet gevonden.");return r.json()});await status();await load();message("")}
 $("loginForm").onsubmit=async e=>{e.preventDefault();$("loginButton").disabled=true;try{message("Bezig met inloggen…");const {error}=await client.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error)throw error;$("password").value="";await enter()}catch(err){message(err.message,true)}finally{$("loginButton").disabled=false}};
