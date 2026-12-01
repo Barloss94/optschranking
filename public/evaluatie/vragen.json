@@ -568,7 +568,7 @@
         "5 – Zeer positief",
         "Geen mening / niet van toepassing"
       ],
-      "info": "Denk aan de planning, uitslagen, standen, regels, statistieken en informatie over de finale. Dit gaat over de manier waarop informatie wordt aangeboden, niet over een beoordeling van de nieuwe website.",
+      "info": "De Rankingwebsite is uitsluitend toegankelijk voor spelers die zich hebben geregistreerd en met hun eigen account zijn ingelogd. Na registratie is inloggen dus nodig om de informatie te bekijken. Denk aan de planning, uitslagen, standen, regels, statistieken en informatie over de finale. Deze vraag gaat over deze manier van informatie aanbieden, niet over een beoordeling van de nieuwe website. Voor deze anonieme enquête hoef je je niet te registreren of in te loggen.",
       "follow": [
         {
           "id": "q62f1",
@@ -696,7 +696,8 @@
           ],
           "label": "Wat zou je ervan weerhouden om de website zelf te raadplegen?"
         }
-      ]
+      ],
+      "info": "Houd er bij je antwoord rekening mee dat je een account moet registreren en ingelogd moet zijn om de Rankingwebsite te raadplegen."
     },
     {
       "id": "q30",
