@@ -102,6 +102,9 @@ const SCHEMA={
           "label": "Wil je toelichten wat je met ‘Anders’ bedoelt?",
           "id": "q3f1"
         }
+      ],
+      "exclusive": [
+        "Geen mening / niet van toepassing"
       ]
     },
     {
@@ -1097,7 +1100,7 @@ const SCHEMA={
         "Veel te lang",
         "Geen mening / niet van toepassing"
       ],
-      "info": "Geplande start: 13:30 uur. Finaletafel: 20:46 uur. Laatste drie spelers: 22:48 uur. Het toernooi duurde daarmee minstens 9 uur en 18 minuten, inclusief pauzes. De exacte eindtijd is nog niet bevestigd.",
+      "info": "Geplande start: 13:30 uur. Finaletafel: 20:46 uur. Laatste drie spelers: 22:48 uur. Vanaf de geplande start waren toen 9 uur en 18 minuten verstreken, inclusief pauzes. De exacte eindtijd is nog niet bevestigd.",
       "follow": [
         {
           "values": [
@@ -1380,16 +1383,16 @@ function validate(a:any){
   if(!gate(q,a))continue;
   allowed.add(q.id);const v=a[q.id];
   if(q.type==="text"){
-    if(v!==undefined&&(typeof v!=="string"||v.length>2000))throw Error("Ongeldige toelichting bij vraag "+q.id.slice(1));
+    if(v!==undefined&&(typeof v!=="string"||v.length>2000))throw Error("Ongeldige toelichting bij vraag "+(Q.indexOf(q)+1));
     if(present(v))clean[q.id]=v.trim();
   }else if(q.type==="single"){
-    if(typeof v!=="string"||!q.options.includes(v))throw Error("Controleer vraag "+q.id.slice(1));
+    if(typeof v!=="string"||!q.options.includes(v))throw Error("Controleer vraag "+(Q.indexOf(q)+1));
     clean[q.id]=v;
   }else if(q.type==="multi"){
-    if(!Array.isArray(v)||v.length<1||v.length>(q.max||q.options.length)||new Set(v).size!==v.length||v.some(x=>!q.options.includes(x))||v.length>1&&v.some(x=>(q.exclusive||[]).includes(x)))throw Error("Controleer de keuzes bij vraag "+q.id.slice(1));
+    if(!Array.isArray(v)||v.length<1||v.length>(q.max||q.options.length)||new Set(v).size!==v.length||v.some(x=>!q.options.includes(x))||v.length>1&&v.some(x=>(q.exclusive||[]).includes(x)))throw Error("Controleer de keuzes bij vraag "+(Q.indexOf(q)+1));
     clean[q.id]=v;
   }else if(q.type==="matrix"){
-    if(!Array.isArray(v)||v.length!==q.rows.length||v.some(x=>!q.options.includes(x)))throw Error("Controleer alle beoordelingen bij vraag "+q.id.slice(1));
+    if(!Array.isArray(v)||v.length!==q.rows.length||v.some(x=>!q.options.includes(x)))throw Error("Controleer alle beoordelingen bij vraag "+(Q.indexOf(q)+1));
     clean[q.id]=v;
   }
   for(const f of q.follow||[]){

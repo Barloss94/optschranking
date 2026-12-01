@@ -101,6 +101,9 @@
           "label": "Wil je toelichten wat je met ‘Anders’ bedoelt?",
           "id": "q3f1"
         }
+      ],
+      "exclusive": [
+        "Geen mening / niet van toepassing"
       ]
     },
     {
@@ -1096,7 +1099,7 @@
         "Veel te lang",
         "Geen mening / niet van toepassing"
       ],
-      "info": "Geplande start: 13:30 uur. Finaletafel: 20:46 uur. Laatste drie spelers: 22:48 uur. Het toernooi duurde daarmee minstens 9 uur en 18 minuten, inclusief pauzes. De exacte eindtijd is nog niet bevestigd.",
+      "info": "Geplande start: 13:30 uur. Finaletafel: 20:46 uur. Laatste drie spelers: 22:48 uur. Vanaf de geplande start waren toen 9 uur en 18 minuten verstreken, inclusief pauzes. De exacte eindtijd is nog niet bevestigd.",
       "follow": [
         {
           "values": [

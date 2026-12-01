@@ -6,7 +6,7 @@ let schema,section=0,answers={},busy=false,finished=false,client;
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 const gate=q=>!q.gate||answers[q.gate[0]]===q.gate[1];
 const active=(q,f)=>(Array.isArray(answers[q.id])?answers[q.id]:[answers[q.id]]).some(x=>f.values.includes(x));
-const route=()=>schema.sections.map((_,i)=>i).filter(i=>i<6||i>8||answers.q34==="Ja");
+const route=()=>schema.sections.map((_,i)=>i).filter(i=>i<6||i>8||!answers.q34||answers.q34==="Ja");
 const localDone=()=>{try{return localStorage.getItem(KEY)==="completed"}catch{return false}};
 function complete(text){finished=true;$("status").hidden=true;$("intro").hidden=true;$("wizard").hidden=true;$("done").hidden=false;if(text)$("doneText").textContent=text;window.scrollTo(0,0)}
 async function token(){if(!PREVIEW)return "";if(!client){const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2.108.1");client=createClient("https://lnlaqrljtwrxtfsyotnn.supabase.co","sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI",{auth:{detectSessionInUrl:false}})}const {data:{session}}=await client.auth.getSession();if(!session)throw Error("Log eerst in op de beheerpagina om de proefmodus te gebruiken.");return session.access_token}
@@ -15,7 +15,7 @@ function textInput(id){const ta=el("textarea");ta.id=id;ta.maxLength=2000;ta.pla
 function prune(){for(const q of schema.questions){if(!gate(q)){delete answers[q.id];for(const f of q.follow||[])delete answers[f.id];continue}for(const f of q.follow||[])if(!active(q,f))delete answers[f.id]}}
 function sync(){prune();for(const q of schema.questions.filter(x=>x.section===section)){const card=$("question-"+q.id);if(!card)continue;card.hidden=!gate(q);for(const f of q.follow||[]){const node=$("follow-"+f.id);if(!node)continue;node.hidden=!gate(q)||!active(q,f);if(node.hidden){const ta=$(f.id);if(ta)ta.value=""}}}}
 function changed(q){const card=$("question-"+q.id);card?.classList.remove("invalid");card?.querySelector(".question-error")?.replaceChildren();$("error").textContent="";sync()}
-function makeQuestion(q){const card=el("section","question");card.id="question-"+q.id;card.setAttribute("aria-labelledby","title-"+q.id);const heading=el("h3");heading.id="title-"+q.id;heading.append(el("span","num","Vraag "+q.id.slice(1)),document.createTextNode(q.label));if(q.type==="text")heading.append(document.createTextNode(" "),el("span","optional","(optioneel)"));card.append(heading);if(q.info)card.append(el("p","notice",q.info));
+function makeQuestion(q){const card=el("section","question");card.id="question-"+q.id;card.setAttribute("aria-labelledby","title-"+q.id);const heading=el("h3");heading.id="title-"+q.id;heading.append(el("span","num","Vraag "+(schema.questions.indexOf(q)+1)),document.createTextNode(q.label));if(q.type==="text")heading.append(document.createTextNode(" "),el("span","optional","(optioneel)"));card.append(heading);if(q.info)card.append(el("p","notice",q.info));
  if(q.type==="text"){const t=textInput(q.id);t.setAttribute("aria-labelledby",heading.id);card.append(t)}
  else if(q.type==="single"||q.type==="multi"){
    if(q.type==="multi")card.append(el("p","small",q.max?"Kies maximaal "+q.max+" antwoorden.":"Meerdere antwoorden mogelijk."));
