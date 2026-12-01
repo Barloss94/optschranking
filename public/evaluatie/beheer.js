@@ -42,6 +42,7 @@ function overviewScores(d,schema){
  });
  return {parts,ranking:score("q61",Array.from({length:10},(_,i)=>String(i+1))),finale:score("q55",Array.from({length:10},(_,i)=>String(i+1))),website:score("q62",schema.questions.find(q=>q.id==="q62").options.slice(0,5)),future:score("q56",["Zeker niet","Waarschijnlijk niet","Ik twijfel nog","Waarschijnlijk wel","Ja, zeker"])};
 }
+const toReportGrade=score=>1+(score-1)*2.25;
 function renderOverview(d){
  const data=overviewScores(d,schema),host=$("overview");host.replaceChildren();host.hidden=false;
  const top=el("div","metrics overview-metrics");
@@ -56,12 +57,12 @@ function renderOverview(d){
    const r=data.future;card.append(el("strong","overview-score",r?r.value.toLocaleString("nl-NL",{minimumFractionDigits:1,maximumFractionDigits:1})+" / 5":"—"),el("p","small","Deelname-intentie 2027 · geen tevredenheidsscore"));if(r)card.append(el("p","small",r.count+" geldige antwoorden"));
   }else if(part.value===null){card.append(el("strong","overview-score","—"),el("p","small","Onvoldoende geldige beoordelingen"))}
   else{
-   card.append(el("strong","overview-score",part.value.toLocaleString("nl-NL",{minimumFractionDigits:1,maximumFractionDigits:1})+" / 5"));
-   const bar=el("div","overview-bar"),fill=el("span");fill.style.width=part.value/5*100+"%";bar.append(fill);card.append(bar,el("p","small",part.rated+" van "+part.total+" beoordelingsvragen beschikbaar"));
+   card.append(el("strong","overview-score",toReportGrade(part.value).toLocaleString("nl-NL",{minimumFractionDigits:1,maximumFractionDigits:1})+" / 10"));
+   const bar=el("div","overview-bar"),fill=el("span");fill.style.width=toReportGrade(part.value)/10*100+"%";bar.append(fill);card.append(bar,el("p","small",part.rated+" van "+part.total+" beoordelingsvragen beschikbaar"));
   }
   grid.append(card);
  }
- host.append(grid,el("p","small overview-note","De score per onderdeel is het gemiddelde van de vergelijkbare beoordelingsvragen (1–5). Matrices tellen als één vraag. Bij voorkeursschalen telt precies goed (of de balans is goed) als 5, iets te veel/weinig als 3 en veel te veel/weinig als 1; dit geldt ook voor vergelijkbare schalen zoals te kort/te lang en te snel/te langzaam. Geen mening en open antwoorden tellen niet mee. De oorspronkelijke antwoordverdelingen blijven zichtbaar. De rapportcijfers (1–10), websitehouding en deelname-intentie worden afzonderlijk weergegeven. Alleen resultaten die volgens de bestaande privacygrenzen zichtbaar zijn, worden gebruikt."));
+ host.append(grid,el("p","small overview-note","De score per onderdeel is het gemiddelde van de vergelijkbare beoordelingsvragen (1–5), lineair omgerekend naar een rapportcijfer van 1–10: 1 + (gemiddelde − 1) × 2,25. Pas bij weergave wordt afgerond op één decimaal. Matrices tellen als één vraag. Bij voorkeursschalen telt precies goed (of de balans is goed) als 5, iets te veel/weinig als 3 en veel te veel/weinig als 1; dit geldt ook voor vergelijkbare schalen zoals te kort/te lang en te snel/te langzaam. Geen mening en open antwoorden tellen niet mee. De oorspronkelijke antwoordverdelingen blijven zichtbaar. De rechtstreeks gegeven rapportcijfers (1–10) blijven ongewijzigd. Websitehouding en deelname-intentie worden afzonderlijk weergegeven op hun oorspronkelijke schaal van 1–5. Alleen resultaten die volgens de bestaande privacygrenzen zichtbaar zijn, worden gebruikt."));
 }
 async function enter(){schema??=await fetch("./vragen.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error("Vragenlijst niet gevonden.");return r.json()});await status();if(firstLoad){firstLoad=false;if(phase==="draft")mode="test-results"}message("");await load()}
 $("loginForm").onsubmit=async e=>{e.preventDefault();$("loginButton").disabled=true;try{message("Bezig met inloggen…");const {error}=await client.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error)throw error;$("password").value="";await enter()}catch(err){message(err.message,true)}finally{$("loginButton").disabled=false}};
