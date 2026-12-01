@@ -554,6 +554,149 @@ const SCHEMA={
       "type": "text"
     },
     {
+      "id": "q62",
+      "section": 4,
+      "label": "Hoe sta je tegenover het centraal beschikbaar stellen van alle Ranking-informatie op een website, in plaats van alle informatie afzonderlijk via WhatsApp te ontvangen?",
+      "type": "single",
+      "options": [
+        "1 – Zeer negatief",
+        "2 – Negatief",
+        "3 – Neutraal",
+        "4 – Positief",
+        "5 – Zeer positief",
+        "Geen mening / niet van toepassing"
+      ],
+      "info": "Denk aan de planning, uitslagen, standen, regels, statistieken en informatie over de finale. Dit gaat over de manier waarop informatie wordt aangeboden, niet over een beoordeling van de nieuwe website.",
+      "follow": [
+        {
+          "id": "q62f1",
+          "values": [
+            "1 – Zeer negatief",
+            "2 – Negatief"
+          ],
+          "label": "Welke nadelen of bezwaren zie je bij een centrale website?"
+        },
+        {
+          "id": "q62f2",
+          "values": [
+            "5 – Zeer positief"
+          ],
+          "label": "Welke meerwaarde zou een centrale website voor jou hebben?"
+        }
+      ]
+    },
+    {
+      "id": "q63",
+      "section": 4,
+      "label": "Op welke manier ontvang je het liefst informatie over de Ranking?",
+      "type": "single",
+      "options": [
+        "Alles via WhatsApp",
+        "Website als centrale plek, met belangrijke meldingen via WhatsApp",
+        "Website als centrale plek, met alleen een WhatsApp-melding bij nieuwe informatie",
+        "Alles via de website, zonder WhatsApp-meldingen",
+        "Geen voorkeur",
+        "Anders"
+      ],
+      "follow": [
+        {
+          "id": "q63f1",
+          "values": [
+            "Anders"
+          ],
+          "label": "Welke manier van communiceren heeft jouw voorkeur?"
+        }
+      ]
+    },
+    {
+      "id": "q64",
+      "section": 4,
+      "label": "Welke informatie wil je op ieder gewenst moment op een centrale website kunnen terugvinden?",
+      "type": "multi",
+      "options": [
+        "Toernooiplanning en inschrijfinformatie",
+        "Uitslagen van voorrondes",
+        "Actuele Ranking-stand",
+        "Persoonlijke statistieken",
+        "Regels en puntensysteem",
+        "Informatie over bijzondere evenementen",
+        "Kwalificatie en informatie over de finale",
+        "Verslagen en terugblikken",
+        "Geen behoefte aan een website",
+        "Anders",
+        "Geen mening / niet van toepassing"
+      ],
+      "exclusive": [
+        "Geen behoefte aan een website",
+        "Geen mening / niet van toepassing"
+      ],
+      "follow": [
+        {
+          "id": "q64f1",
+          "values": [
+            "Anders"
+          ],
+          "label": "Welke andere informatie zou je op de website willen vinden?"
+        }
+      ]
+    },
+    {
+      "id": "q65",
+      "section": 4,
+      "label": "Welke informatie wil je ook via WhatsApp blijven ontvangen wanneer deze op de website beschikbaar is?",
+      "type": "multi",
+      "options": [
+        "Aankondigingen en inschrijfmomenten",
+        "Herinneringen aan toernooien",
+        "Uitslagen en standen",
+        "Belangrijke wijzigingen in planning of regels",
+        "Informatie over de finale",
+        "Verslagen en terugblikken",
+        "Alleen dringende of belangrijke meldingen",
+        "Geen WhatsApp-berichten nodig",
+        "Anders",
+        "Geen mening / niet van toepassing"
+      ],
+      "exclusive": [
+        "Alleen dringende of belangrijke meldingen",
+        "Geen WhatsApp-berichten nodig",
+        "Geen mening / niet van toepassing"
+      ],
+      "follow": [
+        {
+          "id": "q65f1",
+          "values": [
+            "Anders"
+          ],
+          "label": "Welke andere informatie wil je via WhatsApp blijven ontvangen?"
+        }
+      ]
+    },
+    {
+      "id": "q66",
+      "section": 4,
+      "label": "Hoe waarschijnlijk is het dat je zelf regelmatig de Ranking-website zou raadplegen voor actuele informatie?",
+      "type": "single",
+      "options": [
+        "Zeer onwaarschijnlijk",
+        "Onwaarschijnlijk",
+        "Neutraal",
+        "Waarschijnlijk",
+        "Zeer waarschijnlijk",
+        "Geen mening / niet van toepassing"
+      ],
+      "follow": [
+        {
+          "id": "q66f1",
+          "values": [
+            "Zeer onwaarschijnlijk",
+            "Onwaarschijnlijk"
+          ],
+          "label": "Wat zou je ervan weerhouden om de website zelf te raadplegen?"
+        }
+      ]
+    },
+    {
       "id": "q30",
       "section": 5,
       "label": "Hoe eerlijk vind je de manier waarop spelers zich in 2026 konden kwalificeren voor de Ranking Finale?",
@@ -954,7 +1097,7 @@ const SCHEMA={
         "Veel te lang",
         "Geen mening / niet van toepassing"
       ],
-      "info": "Geplande start: 13:30 uur. Finaletafel: 20:46 uur. Laatste drie spelers: 22:48 uur. Volgens de eerdere logboekreconstructie eindigde het toernooi rond 23:20 uur: circa 9 uur en 50 minuten inclusief pauzes.",
+      "info": "Geplande start: 13:30 uur. Finaletafel: 20:46 uur. Laatste drie spelers: 22:48 uur. Het toernooi duurde daarmee minstens 9 uur en 18 minuten, inclusief pauzes. De exacte eindtijd is nog niet bevestigd.",
       "follow": [
         {
           "values": [
