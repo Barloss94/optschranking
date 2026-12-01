@@ -1101,7 +1101,7 @@ const SCHEMA={
         "Veel te lang",
         "Geen mening / niet van toepassing"
       ],
-      "info": "Geplande start: 13:30 uur. Finaletafel: 20:46 uur. Laatste drie spelers: 22:48 uur. Vanaf de geplande start waren toen 9 uur en 18 minuten verstreken, inclusief pauzes. De exacte eindtijd is nog niet bevestigd.",
+      "info": "Het toernooi begon om 13:30 uur. Marian eindigde om 23:20 uur op de tweede plaats, waarmee de finale afgelopen was. De totale geregistreerde toernooiduur was 9 uur en 50 minuten, inclusief pauzes.",
       "follow": [
         {
           "values": [
