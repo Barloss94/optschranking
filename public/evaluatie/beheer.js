@@ -1,4 +1,4 @@
-import {overviewScores,toReportGrade,GROUPS,METHOD,buildFindings,buildComparisons,makeAnalysisExport,exportRows} from "./analyse.js?v=2";
+import {overviewScores,toReportGrade,GROUPS,METHOD,buildFindings,buildComparisons,makeAnalysisExport,exportRows,POPULATION,responseRatio} from "./analyse.js?v=3";
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.108.1";
 const ROOT="https://lnlaqrljtwrxtfsyotnn.supabase.co",API=ROOT+"/functions/v1/ranking-evaluation";
 const client=createClient(ROOT,"sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI",{auth:{detectSessionInUrl:false}});
@@ -8,7 +8,16 @@ let phase="draft", mode="results", report=null, schema, serial=0, firstLoad=true
 function message(t,err=false){$("status").textContent=t;$("status").classList.toggle("error",err)}
 async function call(action,options={},group){const {data:{session}}=await client.auth.getSession();if(!session)throw Error("Log eerst in.");const url=API+"?action="+encodeURIComponent(action)+(group?"&group="+encodeURIComponent(group):"");const r=await fetch(url,{...options,credentials:"omit",referrerPolicy:"no-referrer",headers:{Authorization:"Bearer "+session.access_token,...(options.headers||{})}});const d=await r.json();if(!r.ok)throw Error(d.error||"Verwerking mislukt.");return d}
 function resetReport(){reports={};$("analysisExport").disabled=true;$("jsonExport").disabled=true;$("conclusions").replaceChildren(el("p","small","Nog geen vrijgegeven resultaten."));$("comparisons").replaceChildren(el("p","small","Nog geen vrijgegeven groepsresultaten."));report=null;$("csv").disabled=true;$("report").replaceChildren();$("reportInfo").textContent="";const host=$("overview");host.replaceChildren();if(schema)renderOverview({questions:[],test:mode==="test-results"});else host.hidden=true;}
-async function status(){const d=await call("admin-status");phase=d.phase;$("phase").textContent={draft:"Concept",open:"Geopend",closed:"Gesloten"}[phase]||phase;$("count").textContent=d.count;$("tests").textContent=d.test_count;$("open").hidden=phase!=="draft";$("close").hidden=phase!=="open";$("phaseInfo").textContent=phase==="draft"?"De enquête is nog gesloten voor spelers. Test eerst de vragenlijst.":phase==="open"?"Spelers kunnen de enquête invullen. De inhoudelijke resultaten blijven afgeschermd.":"De enquête is definitief gesloten. De resultaten kunnen nu worden bekeken.";$("login").hidden=true;$("dash").hidden=false;}
+function renderResponseStatus(d){
+ const n=POPULATION.eligiblePlayers,real=responseRatio(d.count),test=responseRatio(d.test_count);
+ $("population").textContent=String(n);
+ $("responseRatio").textContent=real===null?"—":fmt(real)+"%";
+ $("responseCount").textContent=d.count+" / "+n+" inzendingen";
+ $("responseProgress").style.width=(real===null?0:Math.min(100,real))+"%";
+ $("testRatio").textContent=test===null?"—":fmt(test)+"%";
+ $("testResponseCount").textContent=d.test_count+" / "+n+" · uitsluitend simulatie";
+}
+async function status(){const d=await call("admin-status");phase=d.phase;$("phase").textContent={draft:"Concept",open:"Geopend",closed:"Gesloten"}[phase]||phase;$("count").textContent=d.count;$("tests").textContent=d.test_count;renderResponseStatus(d);$("open").hidden=phase!=="draft";$("close").hidden=phase!=="open";$("phaseInfo").textContent=phase==="draft"?"De enquête is nog gesloten voor spelers. Test eerst de vragenlijst.":phase==="open"?"Spelers kunnen de enquête invullen. De inhoudelijke resultaten blijven afgeschermd.":"De enquête is definitief gesloten. De resultaten kunnen nu worden bekeken.";$("login").hidden=true;$("dash").hidden=false;}
 async function load(){const seq=++serial;resetReport();$("real").classList.toggle("secondary",mode!=="results");$("test").classList.toggle("secondary",mode!=="test-results");$("clear").hidden=mode!=="test-results";if(mode==="results"&&phase!=="closed"){$("reportInfo").textContent="Echte resultaten zijn pas beschikbaar na definitieve sluiting.";return}try{const selected=$("group").value;const d=await call(mode,{},selected);if(seq!==serial)return;report=d;reports[selected]=d;if(d.suppressed){$("reportInfo").textContent="Onvoldoende respondenten in deze groep of de vergelijkingsgroep. Resultaten afgeschermd.";await loadGroups(seq,selected);return}$("reportInfo").textContent=d.count+" respondenten · "+(d.test?"Proefresultaten":"Echte resultaten")+" · losse antwoorden per vraag";$("csv").disabled=false;render(d);renderConclusions(d);await loadGroups(seq,selected)}catch(e){if(seq===serial){$("reportInfo").textContent="Resultaten konden niet worden geladen: "+e.message;message(e.message,true)}}}
 function render(d){
  renderOverview(d);
