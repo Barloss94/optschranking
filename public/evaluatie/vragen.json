@@ -939,14 +939,59 @@
       ]
     },
     {
-      "id": "q72",
+      "id": "q73",
       "section": 6,
-      "label": "Wat was de loopafstand vanaf de parkeerlocatie tot de finalelocatie?",
-      "type": "distance",
-      "info": "Vul de geschatte enkele loopafstand in meters in. Bijvoorbeeld 500 voor 500 meter. Laat leeg als je de afstand niet weet.",
+      "label": "Hoe lang heb je gezocht naar een parkeerplek?",
+      "type": "single",
+      "options": [
+        "Minder dan 5 minuten",
+        "5 – 10 minuten",
+        "10 – 15 minuten",
+        "15 minuten of langer",
+        "Weet ik niet meer"
+      ],
+      "info": "Kies bij precies 10 minuten de categorie 10–15 minuten en bij precies 15 minuten de categorie 15 minuten of langer.",
       "gate": [
         "q68",
         "Ik was zelf de bestuurder"
+      ]
+    },
+    {
+      "id": "q74",
+      "section": 6,
+      "label": "Wat was de loopafstand vanaf de parkeerlocatie tot de finalelocatie?",
+      "type": "single",
+      "options": [
+        "Afstand in meters",
+        "Looptijd in minuten",
+        "Weet ik niet meer"
+      ],
+      "info": "Kies of je de enkele loopafstand in meters of de enkele looptijd in minuten wilt aangeven. Een schatting is voldoende.",
+      "gate": [
+        "q68",
+        "Ik was zelf de bestuurder"
+      ]
+    },
+    {
+      "id": "q72",
+      "section": 6,
+      "label": "Wat was de enkele loopafstand in meters?",
+      "type": "distance",
+      "info": "Bijvoorbeeld 500 voor 500 meter. Een schatting is voldoende.",
+      "gate": [
+        "q74",
+        "Afstand in meters"
+      ]
+    },
+    {
+      "id": "q75",
+      "section": 6,
+      "label": "Hoeveel minuten heb je ongeveer gelopen van de parkeerlocatie naar de finalelocatie?",
+      "type": "duration",
+      "info": "Vul de enkele looptijd in hele minuten in. Een schatting is voldoende.",
+      "gate": [
+        "q74",
+        "Looptijd in minuten"
       ]
     },
     {

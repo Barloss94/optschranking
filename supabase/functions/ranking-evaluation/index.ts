@@ -940,14 +940,59 @@ const SCHEMA={
       ]
     },
     {
-      "id": "q72",
+      "id": "q73",
       "section": 6,
-      "label": "Wat was de loopafstand vanaf de parkeerlocatie tot de finalelocatie?",
-      "type": "distance",
-      "info": "Vul de geschatte enkele loopafstand in meters in. Bijvoorbeeld 500 voor 500 meter. Laat leeg als je de afstand niet weet.",
+      "label": "Hoe lang heb je gezocht naar een parkeerplek?",
+      "type": "single",
+      "options": [
+        "Minder dan 5 minuten",
+        "5 – 10 minuten",
+        "10 – 15 minuten",
+        "15 minuten of langer",
+        "Weet ik niet meer"
+      ],
+      "info": "Kies bij precies 10 minuten de categorie 10–15 minuten en bij precies 15 minuten de categorie 15 minuten of langer.",
       "gate": [
         "q68",
         "Ik was zelf de bestuurder"
+      ]
+    },
+    {
+      "id": "q74",
+      "section": 6,
+      "label": "Wat was de loopafstand vanaf de parkeerlocatie tot de finalelocatie?",
+      "type": "single",
+      "options": [
+        "Afstand in meters",
+        "Looptijd in minuten",
+        "Weet ik niet meer"
+      ],
+      "info": "Kies of je de enkele loopafstand in meters of de enkele looptijd in minuten wilt aangeven. Een schatting is voldoende.",
+      "gate": [
+        "q68",
+        "Ik was zelf de bestuurder"
+      ]
+    },
+    {
+      "id": "q72",
+      "section": 6,
+      "label": "Wat was de enkele loopafstand in meters?",
+      "type": "distance",
+      "info": "Bijvoorbeeld 500 voor 500 meter. Een schatting is voldoende.",
+      "gate": [
+        "q74",
+        "Afstand in meters"
+      ]
+    },
+    {
+      "id": "q75",
+      "section": 6,
+      "label": "Hoeveel minuten heb je ongeveer gelopen van de parkeerlocatie naar de finalelocatie?",
+      "type": "duration",
+      "info": "Vul de enkele looptijd in hele minuten in. Een schatting is voldoende.",
+      "gate": [
+        "q74",
+        "Looptijd in minuten"
       ]
     },
     {
@@ -1461,8 +1506,8 @@ const phase=async()=>{const {data,error}=await db.from("ranking_evaluation_setti
 async function admin(req:Request){const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");if(!token)return false;const client=createClient(url,pub,{auth:{persistSession:false,autoRefreshToken:false}});const {data:{user},error}=await client.auth.getUser(token);if(error||!user)return false;const r=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();return !r.error&&r.data?.role==="admin";}
 const present=(v:any)=>typeof v==="string"?v.trim().length>0:Array.isArray(v)?v.length>0:false;
 const gate=(q:any,a:any):boolean=>!!q&&(!q.gate||(a[q.gate[0]]===q.gate[1]&&gate(Q.find(x=>x.id===q.gate[0]),a)));
-const numericType=(t:string)=>t==="currency"||t==="distance";
-const numericValue=(v:any,t:string):number|null=>{if(typeof v!=="string")return null;const s=v.trim();const pattern=t==="currency"?/^\d{1,6}(?:[.,]\d{1,2})?$/:/^\d{1,6}$/;return pattern.test(s)?Number(s.replace(",",".")):null;};
+const numericType=(t:string)=>t==="currency"||t==="distance"||t==="duration";
+const numericValue=(v:any,t:string):number|null=>{if(typeof v!=="string")return null;const s=v.trim();const pattern=t==="currency"?/^\d{1,6}(?:[.,]\d{1,2})?$/:/^\d{1,6}$/;return pattern.test(s)&&(t!=="duration"||Number(s)<=1440)?Number(s.replace(",",".")):null;};
 const follow=(f:any,v:any)=>(Array.isArray(v)?v:[v]).some(x=>f.values.includes(x));
 function validate(a:any){
  if(!a||typeof a!=="object"||Array.isArray(a))throw Error("Ongeldige antwoorden.");
@@ -1511,20 +1556,49 @@ function aggregate(rows:any[],group:string,test:boolean){
    const otherAmounts=rest.map(read).map(v=>numericValue(v,kind)).filter((x:any)=>x!==null).length;
    if(amounts.length<min||(!isAll&&otherAmounts<min)){list.push({id,label,section:q.section,type:kind,suppressed:true});return;}
    const n=amounts.length,avg=amounts.reduce((a,b)=>a+b,0)/n,median=(amounts[Math.floor((n-1)/2)]+amounts[Math.floor(n/2)])/2;
-   const bands:[string,(x:number)=>boolean][]=kind==="currency"?[["Gratis (€ 0)",x=>x===0],["Meer dan € 0 t/m € 5",x=>x>0&&x<=5],["Meer dan € 5 t/m € 10",x=>x>5&&x<=10],["Meer dan € 10 t/m € 20",x=>x>10&&x<=20],["Meer dan € 20",x=>x>20]]:[["0–250 meter",x=>x<=250],["251–500 meter",x=>x>250&&x<=500],["501–1.000 meter",x=>x>500&&x<=1000],["1.001–2.000 meter",x=>x>1000&&x<=2000],["Meer dan 2.000 meter",x=>x>2000]];
-   list.push({id,label,section:q.section,type:kind,count:n,average:Math.round(avg*100)/100,median:Math.round(median*100)/100,unit:kind==="currency"?"EUR":"m",counts:bands.map(([option,match])=>({option,count:amounts.filter(match).length}))});return;
+   const bands:[string,(x:number)=>boolean][]=kind==="currency"?[["Gratis (€ 0)",x=>x===0],["Meer dan € 0 t/m € 5",x=>x>0&&x<=5],["Meer dan € 5 t/m € 10",x=>x>5&&x<=10],["Meer dan € 10 t/m € 20",x=>x>10&&x<=20],["Meer dan € 20",x=>x>20]]:kind==="duration"?[["0–4 minuten",x=>x<5],["5–9 minuten",x=>x>=5&&x<10],["10–14 minuten",x=>x>=10&&x<15],["15–29 minuten",x=>x>=15&&x<30],["30 minuten of langer",x=>x>=30]]:[["0–250 meter",x=>x<=250],["251–500 meter",x=>x>250&&x<=500],["501–1.000 meter",x=>x>500&&x<=1000],["1.001–2.000 meter",x=>x>1000&&x<=2000],["Meer dan 2.000 meter",x=>x>2000]];
+   list.push({id,label,section:q.section,type:kind,count:n,average:Math.round(avg*100)/100,median:Math.round(median*100)/100,unit:kind==="currency"?"EUR":kind==="duration"?"min":"m",counts:bands.map(([option,match])=>({option,count:amounts.filter(match).length}))});return;
   }
   if(kind==="text"){if(!isAll)return;const comments=vals.map((v:string)=>secureText(v)).filter(Boolean).sort((a:string,b:string)=>a.localeCompare(b,"nl"));list.push({id,label,section:q.section,type:kind,count:comments.length,comments});return;}
   const counts=(options||[]).map(option=>({option,count:vals.filter(v=>Array.isArray(v)?v.includes(option):v===option).length}));
-  const numeric=vals.filter(v=>typeof v==="string"&&/^\d+(?:\s*–|$)/.test(v)).map(v=>Number(v.match(/^\d+/)[0]));
+  const numeric=vals.filter(v=>id!=="q73"&&typeof v==="string"&&/^\d+(?:\s*–|$)/.test(v)).map(v=>Number(v.match(/^\d+/)[0]));
   const average=numeric.length>=min?Math.round(numeric.reduce((a,b)=>a+b,0)/numeric.length*100)/100:null;
   list.push({id,label,section:q.section,type:kind,count:vals.length,counts,average});
  }
+ const WALK_METERS_PER_MINUTE=80;
+ const walkValue=(r:any,kind:string)=>{
+  if(r.q34!=="Ja"||r.q67!=="Auto"||r.q68!=="Ik was zelf de bestuurder")return null;
+  if(kind==="distance"&&(r.q74==="Afstand in meters"||r.q74===undefined))return numericValue(r.q72,"distance");
+  if(kind==="duration"&&r.q74==="Looptijd in minuten")return numericValue(r.q75,"duration");
+  return null;
+ };
+ // Do not expose a small unit subgroup through subtraction from a combined total.
+ const smallUnit=(rs:any[])=>{const a=rs.filter(r=>walkValue(r,"distance")!==null).length,b=rs.filter(r=>walkValue(r,"duration")!==null).length;return a>0&&b>0&&(a<min||b<min);};
+ const hideUnitDetails=smallUnit(selected)||(!isAll&&smallUnit(rest));
  for(const q of Q){
+  if(q.id==="q72"||q.id==="q75"){
+   if(hideUnitDetails)list.push({id:q.id,label:q.label,section:q.section,type:q.type,suppressed:true});
+   else result(q,q.id,q.label,q.type,r=>{const v=walkValue(r,q.type);return v===null?undefined:String(v);});
+   continue;
+  }
   if(q.type==="matrix"){q.rows.forEach((row:string,i:number)=>result(q,q.id+"."+i,q.label+" – "+row,"single",r=>r[q.id]?.[i],q.options));}
   else if(q.type!=="text"||isAll)result(q,q.id,q.label,q.type,r=>r[q.id],q.options);
   if(isAll)for(const f of q.follow||[])result(q,f.id,f.label,"text",r=>r[f.id]);
  }
+ const combinedQ={section:6};
+ result(combinedQ,"qwalkCombined","Gecombineerde geschatte enkele loopafstand en looptijd","distance",r=>{
+  const meters=walkValue(r,"distance"),minutes=walkValue(r,"duration");
+  return meters!==null?String(meters):minutes!==null?String(minutes*WALK_METERS_PER_MINUTE):undefined;
+ });
+ const combined=list.find(x=>x.id==="qwalkCombined");
+ if(combined&&!combined.suppressed){
+  combined.estimated=true;combined.metersPerMinute=WALK_METERS_PER_MINUTE;
+  combined.averageMinutes=Math.round(combined.average/WALK_METERS_PER_MINUTE*100)/100;
+  combined.medianMinutes=Math.round(combined.median/WALK_METERS_PER_MINUTE*100)/100;
+ }
+ // Keep the derived result in the parking section, immediately after the unit questions.
+ const ci=list.findIndex(x=>x.id==="qwalkCombined"),wi=list.findIndex(x=>x.id==="q75");
+ if(ci>=0&&wi>=0){const item=list.splice(ci,1)[0];list.splice(wi+1,0,item);}
  return {suppressed:false,count:selected.length,questions:list};
 }
 Deno.serve(async req=>{
