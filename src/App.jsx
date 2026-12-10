@@ -59,6 +59,7 @@ export default function App() {
     profileError,
     reloadProfile,
     isAdmin,
+    isTechnicalAdmin,
     isHostOrAdmin,
     financialStatsEnabled
   } = useAuthProfile();
@@ -2269,6 +2270,7 @@ export default function App() {
           setView={setView}
           rounds={rounds}
           isAdmin={isAdmin}
+          canManageUsers={isTechnicalAdmin}
           showMyRounds={showMyRounds}
           grossFinalPot={grossFinalPot}
           totalFinalExpenses={
@@ -2660,7 +2662,7 @@ export default function App() {
             )}
 
           {view === 'users' &&
-            isAdmin && (
+            isTechnicalAdmin && (
               <UserManagementView
                 players={players}
               />

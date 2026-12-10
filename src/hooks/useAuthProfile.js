@@ -10,6 +10,7 @@ export function useAuthProfile() {
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState(null);
   const [profileReloadKey, setProfileReloadKey] = useState(0);
+  const [rankingManagerUserId, setRankingManagerUserId] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -146,7 +147,25 @@ export function useAuthProfile() {
     };
   }, [userId, accessToken, profileReloadKey]);
 
+  useEffect(() => {
+    let active = true;
+    setRankingManagerUserId(null);
+    if (!userId) return () => { active = false; };
+    const loadRole = async () => {
+      const { data, error } = await supabase.from('optsch_module_managers')
+        .select('module').eq('user_id', userId).eq('module', 'ranking').maybeSingle();
+      if (!active) return;
+      if (error) console.error('Rankingbeheerrechten ophalen mislukt:', error);
+      setRankingManagerUserId(!error && data?.module === 'ranking' ? userId : null);
+    };
+    void loadRole();
+    return () => { active = false; };
+  }, [userId, accessToken, profileReloadKey]);
+
   const currentProfile = profile?.id === userId ? profile : null;
+  const isTechnicalAdmin = currentProfile?.role === 'admin';
+  const isRankingManager = isTechnicalAdmin ||
+    (currentProfile?.role === 'player' && rankingManagerUserId === userId);
 
   return {
     session,
@@ -158,11 +177,12 @@ export function useAuthProfile() {
     reloadProfile: () => setProfileReloadKey((value) => value + 1),
     isLoggedIn: Boolean(session?.user),
     role: currentProfile?.role ?? (userId ? null : 'viewer'),
-    isAdmin: currentProfile?.role === 'admin',
-    isHost: currentProfile?.role === 'host',
-    isHostOrAdmin:
-      currentProfile?.role === 'host' ||
-      currentProfile?.role === 'admin',
+    // Legacy isAdmin in de Ranking-app betekent uitsluitend beheer van Ranking.
+    // Algemeen accountbeheer blijft expliciet voor de technische admin.
+    isTechnicalAdmin,
+    isAdmin: isRankingManager,
+    isHost: false,
+    isHostOrAdmin: isRankingManager,
     financialStatsEnabled:
       currentProfile?.financial_stats_enabled === true
   };

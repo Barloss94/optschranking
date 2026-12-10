@@ -12,6 +12,7 @@ export default function Sidebar({
   setView,
   rounds,
   isAdmin,
+  canManageUsers = false,
   showMyRounds,
   grossFinalPot,
   totalFinalExpenses,
@@ -269,7 +270,7 @@ export default function Sidebar({
                   📋 Audit log
                 </button>
 
-                <button
+                {canManageUsers && <button
                   onClick={() =>
                     selectView(
                       'users'
@@ -300,7 +301,7 @@ export default function Sidebar({
                       }
                     </span>
                   )}
-                </button>
+                </button>}
 
                 <button
                   onClick={() =>
