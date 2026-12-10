@@ -25,6 +25,7 @@ import InfoView from './components/InfoView';
 import GeneralStatsView from './components/GeneralStatsView';
 import TournamentScheduleView from './components/TournamentScheduleView';
 import SettingsView from './components/SettingsView';
+import SeasonArchive from './components/SeasonArchive';
 
 import { extractPlayerNamesFromCSV, extractFinalResultsFromCSV } from './utils/csv';
 import { normalizeName } from './utils/formatters';
@@ -64,6 +65,8 @@ export default function App() {
 
   const {
     season,
+    seasons,
+    setSelectedSeasonId,
     players,
     playerAliases,
     rounds,
@@ -2183,6 +2186,38 @@ export default function App() {
     );
   }
 
+  // Gearchiveerde seizoenen hebben een apart, volledig alleen-lezen overzicht.
+  // Geen registratie-, host- of beheeracties worden hier aangeboden.
+  if (season && season.is_active === false) {
+    return (
+      <div className="container" style={{ padding: 20, color: '#fff', minHeight: '100vh' }}>
+        <AppHeader
+          user={user}
+          profile={profile}
+          profileLoading={profileLoading}
+          profileError={profileError}
+          onRetryProfile={reloadProfile}
+          isAdmin={false}
+          season={season}
+          seasons={seasons}
+          onSelectSeason={setSelectedSeasonId}
+        />
+        <SeasonArchive
+          season={season}
+          ranking={ranking}
+          players={players}
+          rounds={rounds}
+          roundResults={roundResults}
+          finalResults={finalResults}
+          isAdmin={isAdmin}
+          payments={payments}
+          roundPayments={roundPayments}
+          finalExpenses={finalExpenses}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       className="container"
@@ -2200,6 +2235,9 @@ export default function App() {
         profileError={profileError}
         onRetryProfile={reloadProfile}
         isAdmin={isAdmin}
+        season={season}
+        seasons={seasons}
+        onSelectSeason={setSelectedSeasonId}
         finaleLocked={finaleLocked}
         onToggleFinaleLock={
           toggleFinaleLock
