@@ -2208,6 +2208,9 @@ export default function App() {
           players={players}
           rounds={rounds}
           roundResults={roundResults}
+          teamEventTournaments={teamEventTournaments}
+          teamEventTeams={teamEventTeams}
+          teamEventPlayers={teamEventPlayers}
           finalResults={finalResults}
           isAdmin={isAdmin}
           payments={payments}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import TeamEventArchive from './TeamEventArchive';
 
 // Een historisch seizoen heeft alleen leesfuncties. Namen worden niet volledig gepubliceerd.
 const PREPOSITIONS = new Set(['de', 'den', 'der', 'van', 'von', 'het', 'ten', 'ter', "'t"]);
@@ -24,6 +25,7 @@ const menu = { padding: '10px 12px', borderRadius: 8, cursor: 'pointer', backgro
 
 export default function SeasonArchive({
   season, ranking = [], players = [], rounds = [], roundResults = {},
+  teamEventTournaments = [], teamEventTeams = [], teamEventPlayers = [],
   finalResults = [], isAdmin = false, payments = [], roundPayments = [], finalExpenses = []
 }) {
   const [section, setSection] = useState('stand');
@@ -36,11 +38,14 @@ export default function SeasonArchive({
   const round = orderedRounds.find((r) => String(r.round_number) === String(selectedRound)) || orderedRounds[0];
   const results = [...(round ? roundResults[round.round_number] || [] : [])]
     .filter(Boolean).sort((a, b) => a.position - b.position);
+  const hasTeamEvent = orderedRounds.some((item) => item.round_type === 'team_event');
+  const teamEventRound = orderedRounds.find((item) => item.round_type === 'team_event');
   const finals = [...finalResults].filter((r) => r.player_id).sort((a, b) => a.position - b.position);
 
   const sections = [
     ['stand', 'Eindstand'],
     ['rondes', 'Rondeuitslagen'],
+    ...(hasTeamEvent ? [['teams', 'Team Event']] : []),
     ['finale', 'Finale'],
     ...(isAdmin ? [['financien', 'Financiële historie']] : [])
   ];
@@ -101,6 +106,17 @@ export default function SeasonArchive({
                 {date(round.round_date)} · {round.player_count} deelnemers
                 {round.double_points ? ' · Dubbele punten' : ''}
               </p>
+              {round.round_type === 'team_event' ? (
+                <TeamEventArchive
+                  round={round}
+                  players={players}
+                  teamEventTournaments={teamEventTournaments}
+                  teamEventTeams={teamEventTeams}
+                  teamEventPlayers={teamEventPlayers}
+                  displayName={displayName}
+                  isAdmin={isAdmin}
+                />
+              ) : (
               <div style={{ overflowX: 'auto' }}>
                 <table style={table}>
                   <thead><tr><th style={cell}>Positie</th><th style={cell}>Speler</th><th style={cell}>Punten</th>{isAdmin && <th style={cell}>Prijs</th>}</tr></thead>
@@ -117,8 +133,23 @@ export default function SeasonArchive({
                 </table>
                 {!results.length && <p>Geen uitslagen geregistreerd voor deze ronde.</p>}
               </div>
+              )}
             </>
           )}
+        </div>
+      )}
+
+      {section === 'teams' && teamEventRound && (
+        <div style={panel}>
+          <TeamEventArchive
+            round={teamEventRound}
+            players={players}
+            teamEventTournaments={teamEventTournaments}
+            teamEventTeams={teamEventTeams}
+            teamEventPlayers={teamEventPlayers}
+            displayName={displayName}
+            isAdmin={isAdmin}
+          />
         </div>
       )}
 
