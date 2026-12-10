@@ -43,6 +43,8 @@ async function fetchAllRoundResults(seasonId) {
 
 export function useRankingData() {
   const [season, setSeason] = useState(null);
+  const [seasons, setSeasons] = useState([]);
+  const [selectedSeasonId, setSelectedSeasonId] = useState(null);
   const [players, setPlayers] = useState([]);
   const [playerAliases, setPlayerAliases] = useState([]);
   const [rounds, setRounds] = useState([]);
@@ -75,14 +77,29 @@ export function useRankingData() {
       setLoadingData(true);
     }
 
-    const { data: seasonData, error: seasonError } = await supabase
+    // Alle seizoenen laden: ook zonder actief seizoen moet het archief bereikbaar blijven.
+    const { data: seasonList, error: seasonError } = await supabase
       .from('seasons')
       .select('*')
-      .eq('is_active', true)
-      .single();
+      .order('year', { ascending: false });
 
     if (seasonError) {
-      console.error('Seizoen laden mislukt:', seasonError);
+      console.error('Seizoenen laden mislukt:', seasonError);
+      setSeason(null);
+      setSeasons([]);
+      setLoadingData(false);
+      return;
+    }
+
+    const availableSeasons = seasonList || [];
+    setSeasons(availableSeasons);
+    const seasonData =
+      availableSeasons.find((item) => item.id === selectedSeasonId) ||
+      availableSeasons.find((item) => item.is_active) ||
+      availableSeasons[0];
+
+    if (!seasonData) {
+      setSeason(null);
       setLoadingData(false);
       return;
     }
@@ -420,10 +437,12 @@ export function useRankingData() {
 
   useEffect(() => {
     loadData(true);
-  }, []);
+  }, [selectedSeasonId]);
 
   return {
     season,
+    seasons,
+    setSelectedSeasonId,
     players,
     playerAliases,
     rounds,
