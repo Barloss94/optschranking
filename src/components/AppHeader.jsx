@@ -7,6 +7,9 @@ export default function AppHeader({
   profileError,
   onRetryProfile,
   isAdmin,
+  season,
+  seasons = [],
+  onSelectSeason,
   finaleLocked,
   onToggleFinaleLock,
   onUndoDecline,
@@ -25,7 +28,24 @@ export default function AppHeader({
         flexWrap: 'wrap'
       }}
     >
-      <h1 style={{ margin: 0 }}>OPTSCH RANKING 2026</h1>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <h1 style={{ margin: 0 }}>OPTSCH RANKING {season?.year || ''}</h1>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span>Seizoen</span>
+          <select
+            aria-label="Selecteer Rankingseizoen"
+            value={season?.id || ''}
+            onChange={(event) => onSelectSeason?.(event.target.value)}
+            style={{ color: '#fff', background: '#19251d', border: '1px solid #816c38', borderRadius: 8, padding: 8 }}
+          >
+            {seasons.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.year}{item.is_active ? ' · Actief' : ' · Archief'}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
 
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
         <LoginBox user={user} profile={profile} profileLoading={profileLoading} profileError={profileError} onRetryProfile={onRetryProfile} />
