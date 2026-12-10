@@ -13,6 +13,7 @@ export default function Sidebar({
   rounds,
   isAdmin,
   canManageUsers = false,
+  canSubmitResults = false,
   showMyRounds,
   grossFinalPot,
   totalFinalExpenses,
@@ -222,6 +223,12 @@ export default function Sidebar({
               ℹ️ Info
             </button>
 
+            {canSubmitResults && (
+              <button onClick={()=>selectView('delegated-results')}
+                style={view==='delegated-results'?activeMenuBtn:menuBtn}>
+                📝 Rankinguitslag toevoegen
+              </button>
+            )}
             {isAdmin && (
               <>
                 <button

@@ -26,6 +26,7 @@ import GeneralStatsView from './components/GeneralStatsView';
 import TournamentScheduleView from './components/TournamentScheduleView';
 import SettingsView from './components/SettingsView';
 import SeasonArchive from './components/SeasonArchive';
+import DelegatedResultsView from './components/DelegatedResultsView';
 
 import { extractPlayerNamesFromCSV, extractFinalResultsFromCSV } from './utils/csv';
 import { normalizeName } from './utils/formatters';
@@ -93,6 +94,16 @@ export default function App() {
   } = useRankingData();
 
   const [view, setView] = useState('total');
+  const [canSubmitDelegatedResults, setCanSubmitDelegatedResults] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setCanSubmitDelegatedResults(false);
+    if (!user?.id) return () => {active=false;};
+    void supabase.rpc('optsch_can_submit_ranking_results').then(({data,error}) => {
+      if(active && !error) setCanSubmitDelegatedResults(data===true);
+    });
+    return () => {active=false;};
+  }, [user?.id]);
   const [splitFirstTwo, setSplitFirstTwo] =
     useState(false);
   const [newExpenseLabel, setNewExpenseLabel] =
@@ -2283,6 +2294,7 @@ export default function App() {
           rounds={rounds}
           isAdmin={isAdmin}
           canManageUsers={isTechnicalAdmin}
+          canSubmitResults={canSubmitDelegatedResults && Number(season?.year)>=2027}
           showMyRounds={showMyRounds}
           grossFinalPot={grossFinalPot}
           totalFinalExpenses={
@@ -2606,6 +2618,16 @@ export default function App() {
                 updateFinalResult
               }
               onImportFinalResultsCSV={importFinalResultsCSV}
+            />
+          )}
+
+          {view === 'delegated-results' && canSubmitDelegatedResults && Number(season?.year)>=2027 && (
+            <DelegatedResultsView
+              season={season}
+              rounds={rounds}
+              players={players}
+              roundResults={roundResults}
+              onSaved={reloadData}
             />
           )}
 
