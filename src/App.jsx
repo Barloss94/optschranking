@@ -2171,6 +2171,18 @@ export default function App() {
         )
       : null;
 
+  // Gasten krijgen uitsluitend de melding dat hun account op akkoord wacht.
+  // Ook bij een directe link naar Ranking zijn gegevens en beheerschermen niet zichtbaar.
+  if (!loadingAuth && user && profile?.role === 'viewer') {
+    return (
+      <div className="container" style={{ padding: 24, color: '#fff', minHeight: '100vh' }}>
+        <h1>Account in behandeling</h1>
+        <p>Je OPTSCH-account is aangemaakt, maar moet nog worden goedgekeurd
+          door Barry, Jordi of Daniël. Tot die tijd kun je de Ranking niet bekijken.</p>
+      </div>
+    );
+  }
+
   if (loadingAuth || loadingData) {
     return (
       <div
