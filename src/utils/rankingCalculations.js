@@ -890,7 +890,8 @@ export const buildRanking = ({
   rounds,
   roundResults,
   getRoundPlayerCount,
-  getRoundDoublePoints
+  getRoundDoublePoints,
+  bestResultsCount = BEST_RESULTS_COUNT
 }) => {
   const data =
     players.map((player) => {
@@ -994,7 +995,7 @@ export const buildRanking = ({
           rankedRoundDetails
             .slice(
               0,
-              BEST_RESULTS_COUNT
+              Math.max(1, Number(bestResultsCount) || BEST_RESULTS_COUNT)
             )
             .map(
               (detail) =>
