@@ -23,7 +23,8 @@ export const roundDown025 = (n) =>
 
 export const getRoundPoints = (
   position,
-  totalPlayers
+  totalPlayers,
+  rules = {}
 ) => {
   if (
     !position ||
@@ -37,7 +38,7 @@ export const getRoundPoints = (
     totalPlayers - position + 1;
 
   const bonusPoints =
-    BONUS_POINTS[position] || 0;
+    (Array.isArray(rules?.bonus_points) ? Number(rules.bonus_points[position-1]) : BONUS_POINTS[position]) || 0;
 
   return basePoints + bonusPoints;
 };
@@ -45,20 +46,23 @@ export const getRoundPoints = (
 export const getDisplayRoundPoints = (
   position,
   totalPlayers,
-  doublePoints = false
+  doublePoints = false,
+  rules = {}
 ) => {
   const basePoints = getRoundPoints(
     position,
-    totalPlayers
+    totalPlayers,
+    rules
   );
 
   return doublePoints
-    ? basePoints * 2
+    ? basePoints * Number(rules?.special_multiplier ?? 2)
     : basePoints;
 };
 
 export const getPaidPlacesForRound = (
-  playerCount
+  playerCount,
+  rules = {}
 ) => {
   if (
     !playerCount ||
@@ -68,13 +72,14 @@ export const getPaidPlacesForRound = (
   }
 
   return Math.min(
-    6,
-    Math.ceil(playerCount * 0.15)
+    Number(rules?.max_paid_places ?? 6),
+    Math.ceil(playerCount * Number(rules?.paid_percentage ?? 15)/100)
   );
 };
 
 export const getRoundPayoutPercentages = (
-  paidPlaces
+  paidPlaces,
+  rules = {}
 ) => {
   const payoutMap = {
     1: [100],
@@ -168,12 +173,13 @@ export const getRoundPayoutPercentages = (
     ]
   };
 
-  return payoutMap[paidPlaces] || [];
+  return rules?.['payout_'+paidPlaces] ?? payoutMap[paidPlaces] ?? [];
 };
 
 export const getHostFeeForRound = (
   playerCount,
-  forceHighFee = false
+  forceHighFee = false,
+  rules = {}
 ) => {
   const total =
     Number(playerCount) || 0;
@@ -182,29 +188,31 @@ export const getHostFeeForRound = (
     return 0;
   }
 
+  const fees=rules?.host_fees ?? [5,6,8,15];
   if (forceHighFee) {
-    return 15;
+    return fees[3];
   }
 
   if (total <= 9) {
-    return 5;
+    return fees[0];
   }
 
   if (total <= 18) {
-    return 6;
+    return fees[1];
   }
 
   if (total <= 36) {
-    return 8;
+    return fees[2];
   }
 
-  return 15;
+  return fees[3];
 };
 
 export const getEffectiveDaypotPlayers = (
   playerCount,
   forceHighFee = false,
-  daypotContribution = 5
+  daypotContribution = 5,
+  rules = {}
 ) => {
   const total =
     Number(playerCount) || 0;
@@ -216,7 +224,8 @@ export const getEffectiveDaypotPlayers = (
   const hostFee =
     getHostFeeForRound(
       total,
-      forceHighFee
+      forceHighFee,
+      rules
     );
 
   return Math.max(
@@ -228,7 +237,8 @@ export const getEffectiveDaypotPlayers = (
 export const getRoundPrizePool = (
   playerCount,
   forceHighFee = false,
-  daypotContribution = 5
+  daypotContribution = 5,
+  rules = {}
 ) => {
   const total =
     Number(playerCount) || 0;
@@ -243,7 +253,8 @@ export const getRoundPrizePool = (
   const hostFee =
     getHostFeeForRound(
       total,
-      forceHighFee
+      forceHighFee,
+      rules
     );
 
   return Math.max(
@@ -254,7 +265,8 @@ export const getRoundPrizePool = (
 
 export const getTeamEventTournamentPrizePool = (
   playerCount,
-  daypotContribution = 5
+  daypotContribution = 5,
+  rules = {}
 ) => {
   const total =
     Number(playerCount) || 0;
@@ -265,18 +277,20 @@ export const getTeamEventTournamentPrizePool = (
 
   return Math.max(
     0,
-    (total * daypotContribution - 15) / 2
+    (total * daypotContribution - Number(rules?.team_fee ?? 15)) / 2
   );
 };
 
 export const getTeamEventTournamentPrizes = (
   totalPlayers,
   tournamentPlayers,
-  daypotContribution = 5
+  daypotContribution = 5,
+  rules = {}
 ) => {
   const paidPlaces =
     getPaidPlacesForRound(
-      tournamentPlayers
+      tournamentPlayers,
+      rules
     );
 
   if (!paidPlaces) {
@@ -285,13 +299,15 @@ export const getTeamEventTournamentPrizes = (
 
   const percentages =
     getRoundPayoutPercentages(
-      paidPlaces
+      paidPlaces,
+      rules
     );
 
   const totalPot =
     getTeamEventTournamentPrizePool(
       totalPlayers,
-      daypotContribution
+      daypotContribution,
+      rules
     );
 
   if (
@@ -399,23 +415,27 @@ export const getRoundPrizes = (
   playerCount,
   splitFirstTwo = false,
   forceHighFee = false,
-  daypotContribution = 5
+  daypotContribution = 5,
+  rules = {}
 ) => {
   const paidPlaces =
     getPaidPlacesForRound(
-      playerCount
+      playerCount,
+      rules
     );
 
   const percentages =
     getRoundPayoutPercentages(
-      paidPlaces
+      paidPlaces,
+      rules
     );
 
   const totalPot =
     getRoundPrizePool(
       playerCount,
       forceHighFee,
-      daypotContribution
+      daypotContribution,
+      rules
     );
 
   if (
@@ -898,7 +918,8 @@ export const buildRanking = ({
   roundResults,
   getRoundPlayerCount,
   getRoundDoublePoints,
-  bestResultsCount = BEST_RESULTS_COUNT
+  bestResultsCount = BEST_RESULTS_COUNT,
+  rules = {}
 }) => {
   const data =
     players.map((player) => {
@@ -954,7 +975,8 @@ export const buildRanking = ({
                   totalPlayers,
                   getRoundDoublePoints(
                     round.round_number
-                  )
+                  ),
+                  rules
                 );
 
           return {
