@@ -32,6 +32,7 @@ import { extractPlayerNamesFromCSV, extractFinalResultsFromCSV } from './utils/c
 import { normalizeName } from './utils/formatters';
 import {
   buildFinalLists,
+  buildPeriodRankings,
   buildFinalStackList,
   buildRanking,
   getDisplayRoundPoints,
@@ -272,6 +273,8 @@ export default function App() {
   // Alleen deelnemers met een daadwerkelijk verwerkt resultaat staan in de seizoensranglijst.
   const visibleRanking = useMemo(() => ranking.filter(player => Number(player.playedRounds) > 0), [ranking]);
 
+  const periodRankings=useMemo(()=>buildPeriodRankings(ranking,rounds,rankingResults,season?.variable_rules),[ranking,rounds,rankingResults,season?.variable_rules]);
+  const periodChampionIds=useMemo(()=>season?.variable_rules?.direct_period_finalists?periodRankings.filter(p=>p.complete&&p.players.length).map(p=>p.players[0].id):[],[periodRankings,season?.variable_rules]);
   const {
     baseFinalists,
     reservePool,
@@ -284,6 +287,7 @@ export default function App() {
       declinedFinalists,
       finaleRegistrations,
       finaleQualifications,
+      periodChampionIds,
       maxFinalists: season?.max_finalists ?? 27,
       maxWaitlist: season?.max_waitlist ?? 5
     });
@@ -293,7 +297,8 @@ export default function App() {
     finaleRegistrations,
     finaleQualifications,
     season?.max_finalists,
-    season?.max_waitlist
+    season?.max_waitlist,
+    periodChampionIds
   ]);
 
   const finalStackList = useMemo(() => {
@@ -393,7 +398,7 @@ export default function App() {
           payoutPot: 2260,
           removedRemainder: 0
         }
-      : getSafePayouts(finalPot);
+      : getSafePayouts(finalPot,season?.variable_rules);
 
   const addAudit = async (message) => {
     if (!season?.id) return;
@@ -2243,6 +2248,8 @@ export default function App() {
         />
         <SeasonArchive
           season={season}
+          periodRankings={periodRankings}
+          directPeriodFinalists={Boolean(season?.variable_rules?.direct_period_finalists)}
           ranking={visibleRanking}
           players={players}
           rounds={rounds}
@@ -2438,6 +2445,8 @@ export default function App() {
             <RankingTable
               maxFinalists={season?.max_finalists ?? 27}
               maxWaitlist={season?.max_waitlist ?? 5}
+              periodRankings={periodRankings}
+              directPeriodFinalists={Boolean(season?.variable_rules?.direct_period_finalists)}
               ranking={visibleRanking}
               rounds={rounds}
               finalList={finalList}
