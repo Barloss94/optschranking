@@ -310,6 +310,8 @@ export default function App() {
       );
   }, [reloadData]);
 
+  const finalPotContribution = Number(season?.final_pot_contribution ?? 2.5);
+  const daypotContribution = season?.final_pot_contribution == null ? 5 : Number(season.buy_in) - finalPotContribution;
   const finalPotBreakdown = useMemo(() => {
     return rounds.map((round) => {
       const isTeamEvent =
@@ -330,10 +332,10 @@ export default function App() {
       return {
         round: round.round_number,
         entries,
-        contribution: entries * 2.5
+        contribution: entries * finalPotContribution
       };
     });
-  }, [rounds, teamEventPlayers]);
+  }, [rounds, teamEventPlayers, finalPotContribution]);
 
   const grossFinalPot = useMemo(() => {
     return finalPotBreakdown.reduce(
@@ -985,7 +987,8 @@ export default function App() {
     const prizes = getRoundPrizes(
       playerCount,
       splitFirstTwo,
-      Boolean(round.force_high_fee)
+      Boolean(round.force_high_fee),
+      daypotContribution
     );
 
     const prize =
@@ -1087,7 +1090,8 @@ export default function App() {
         splitFirstTwo,
         Boolean(
           round.force_high_fee
-        )
+        ),
+        daypotContribution
       );
 
       const csvPlayerIds = [];
@@ -1433,6 +1437,7 @@ export default function App() {
       try {
         const result =
           await importTeamEventTournamentCSV({
+            daypotContribution,
             supabase,
             seasonId: season.id,
             round,
@@ -2468,6 +2473,7 @@ export default function App() {
 
           {selectedRound && (
             <RoundView
+              daypotContribution={daypotContribution}
               round={selectedRound}
               players={players}
               results={
