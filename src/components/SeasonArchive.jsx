@@ -100,7 +100,7 @@ export default function SeasonArchive({
             onChange={(event) => setSelectedRound(event.target.value)} style={menu}>
             {orderedRounds.map((item) => (
               <option key={item.id} value={item.round_number}>
-                Ronde {item.round_number}{item.round_type === 'team_event' ? ' · Team Event' : ''}
+                Ronde {item.round_number}{item.period_end?' · Afsluiting periode '+item.period_end:item.special_slot?' · '+(item.special_name||(item.round_type==='team_event'?'Team Event':'Speciale ronde')):item.round_type === 'team_event' ? ' · Team Event' : ''}
               </option>
             ))}
           </select>
