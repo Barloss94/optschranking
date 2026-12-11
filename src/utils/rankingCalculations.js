@@ -515,7 +515,7 @@ export const getRoundPrizes = (
 };
 
 export const getSafePayouts = (
-  pot
+  pot, rules = {}
 ) => {
   const rawPot =
     Number(pot) || 0;
@@ -554,6 +554,11 @@ export const getSafePayouts = (
     };
   }
 
+  if(rules?.custom_final_payout && Array.isArray(rules.final_payout_percentages)){
+    const units=Math.floor(roundedPot/5),exact=rules.final_payout_percentages.map(p=>units*Number(p)/100),alloc=exact.map(Math.floor);
+    let left=units-alloc.reduce((a,b)=>a+b,0);const order=exact.map((v,i)=>({i,f:v-alloc[i]})).sort((a,b)=>b.f-a.f||a.i-b.i);for(const x of order){if(left--<=0)break;alloc[x.i]++;}
+    return {places:alloc.map(v=>v*5),payoutPot:roundedPot,removedRemainder};
+  }
   const payoutUnits =
     Math.round(
       roundedPot / 5
@@ -1103,13 +1108,24 @@ export const buildRanking = ({
   );
 };
 
+export const buildPeriodRankings = (ranking,rounds,roundResults,rules={}) => (rules?.periods||[]).map((period,index)=>{
+ const wanted=new Set(period.rounds.map(Number));
+ const indexes=rounds.map((r,i)=>({r,i})).filter(x=>wanted.has(Number(x.r.round_number)));
+ const complete=indexes.length===wanted.size&&indexes.every(({r})=>Number(r.player_count)>0&&(roundResults[r.round_number]||[]).filter(x=>x.player_id).length===Number(r.player_count));
+ const players=ranking.map(p=>{
+   const scores=indexes.map(({i})=>p.roundDetails[i]).filter(x=>x?.hasData).map(x=>x.points).sort((a,b)=>b-a);
+   return {...p,periodPlayed:scores.length,periodPoints:scores.slice(0,period.best).reduce((a,b)=>a+b,0)};
+ }).filter(p=>p.periodPlayed>0).sort((a,b)=>b.periodPoints-a.periodPoints||a.periodPlayed-b.periodPlayed||a.displayName.localeCompare(b.displayName,'nl')||String(a.id).localeCompare(String(b.id)));
+ return {number:index+1,rounds:period.rounds,best:period.best,complete,players};
+});
 export const buildFinalLists = ({
   ranking,
   declinedFinalists,
   finaleRegistrations = [],
   finaleQualifications = [],
   maxFinalists = MAX_FINALISTS,
-  maxWaitlist = MAX_WAITLIST
+  maxWaitlist = MAX_WAITLIST,
+  periodChampionIds = []
 }) => {
   const declinedIds = new Set(declinedFinalists.map(item => item.player_id));
   const confirmedIds = new Set(finaleRegistrations
@@ -1117,11 +1133,13 @@ export const buildFinalLists = ({
     .map(item => item.player_id));
   const byId = new Map(ranking.map(player => [player.id, player]));
   const frozen = finaleQualifications.length > 0;
+  const championIds = new Set(periodChampionIds);
+  const provisional = ranking.filter(p=>p.playedRounds>0).map((p,i)=>({p,rank:i+1})).sort((a,b)=>Number(championIds.has(b.p.id))-Number(championIds.has(a.p.id))||a.rank-b.rank);
   const qualifications = frozen
     ? [...finaleQualifications].sort((a, b) => a.rank_position - b.rank_position)
-    : ranking.filter(p=>p.playedRounds>0).slice(0, maxFinalists + maxWaitlist).map((player, index) => ({
-        player_id: player.id,
-        rank_position: index + 1,
+    : provisional.slice(0, maxFinalists + maxWaitlist).map(({p,rank}, index) => ({
+        player_id: p.id,
+        rank_position: rank,
         qualification_type: index < maxFinalists ? 'finalist' : 'waitlist'
       }));
   const entries = qualifications.map(q => ({ ...q, player: byId.get(q.player_id) }))
