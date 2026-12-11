@@ -13,6 +13,8 @@ import {
 } from '../utils/csv';
 
 export default function RankingTable({
+  maxFinalists = MAX_FINALISTS,
+  maxWaitlist = MAX_WAITLIST,
   ranking,
   rounds,
   finalList = [],
@@ -224,7 +226,7 @@ export default function RankingTable({
       ? Math.max(
           ...finalistRankingIndexes
         )
-      : MAX_FINALISTS - 1;
+      : maxFinalists - 1;
 
   const shiftedEligiblePlayers =
     ranking.filter(
@@ -244,9 +246,9 @@ export default function RankingTable({
     new Set(
       ranking
         .slice(
-          MAX_FINALISTS,
-          MAX_FINALISTS +
-            MAX_WAITLIST
+          maxFinalists,
+          maxFinalists +
+            maxWaitlist
         )
         .filter(
           (player) =>
