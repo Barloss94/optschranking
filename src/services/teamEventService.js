@@ -1387,6 +1387,7 @@ export async function deleteTeamEventTeam({
  * Importeert één CSV voor Toernooi 1 of Toernooi 2.
  */
 export async function importTeamEventTournamentCSV({
+  daypotContribution = 5,
   supabase,
   seasonId,
   round,
@@ -1461,7 +1462,8 @@ export async function importTeamEventTournamentCSV({
   const tournamentPrizes =
     getTeamEventTournamentPrizes(
       totalTeamEventPlayers,
-      csvNames.length
+      csvNames.length,
+      daypotContribution
     );
 
   const {
