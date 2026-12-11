@@ -405,7 +405,7 @@ export default function RoundView({
   return (
     <>
       <h2>
-        Ronde {round.round_number}
+        Ronde {round.round_number}{round.period_end ? ' · Afsluiting periode '+round.period_end : round.special_slot ? ' · '+(round.special_name|| (isTeamEvent?'Team Event':'Speciale ronde (nog in te vullen)'))+' '+(round.special_slot==='before'?'vóór':'na')+' zomerstop' : ''}
       </h2>
 
       {canDeleteRound && (
@@ -656,6 +656,7 @@ export default function RoundView({
                 checked={
                   isTeamEvent
                 }
+                disabled={Boolean(round.period_end)}
                 onChange={(event) =>
                   onUpdateRound(
                     round.id,
@@ -687,6 +688,7 @@ export default function RoundView({
                 checked={
                   doublePoints
                 }
+                disabled={Boolean(round.period_end)}
                 onChange={(event) =>
                   onUpdateRound(
                     round.id,
@@ -699,7 +701,7 @@ export default function RoundView({
                 }
               />
 
-              Speciale ronde (×{rules?.special_multiplier ?? 2})
+              {round.period_end?'Periodeafsluiting (×2)':'Dubbele punten (×'+(rules?.special_multiplier ?? 2)+')'}
             </label>
 
             {!isTeamEvent &&
