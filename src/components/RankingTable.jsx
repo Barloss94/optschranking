@@ -15,6 +15,7 @@ import {
 
 export default function RankingTable({
   periodRankings = [], directPeriodFinalists = false,
+  reservePool = null, nextUp = undefined, periodChampionIds = [],
   maxFinalists = MAX_FINALISTS,
   maxWaitlist = MAX_WAITLIST,
   ranking,
@@ -241,32 +242,9 @@ export default function RankingTable({
         )
     );
 
-  const nextUpPlayer =
-    shiftedEligiblePlayers[0] || null;
-
-  const waitlistIds =
-    new Set(
-      ranking
-        .slice(
-          maxFinalists,
-          maxFinalists +
-            maxWaitlist
-        )
-        .filter(
-          (player) =>
-            !declinedIds.has(
-              player.id
-            ) &&
-            !finalistIds.has(
-              player.id
-            )
-        )
-        .map(
-          (player) =>
-            player.id
-        )
-    );
-
+  const nextUpPlayer = nextUp === undefined ? shiftedEligiblePlayers[0] || null : nextUp;
+  const waitlistIds = new Set((reservePool ?? ranking.slice(maxFinalists,maxFinalists+maxWaitlist)).filter(p=>!declinedIds.has(p.id)&&!finalistIds.has(p.id)).map(p=>p.id));
+  const periodWinners = new Set(periodChampionIds);
   const getPlayerStatus = (
     player,
     idx
@@ -280,6 +258,7 @@ export default function RankingTable({
     if (
       finalistIds.has(player.id)
     ) {
+      if(periodWinners.has(player.id))return 'Periodekampioen';
       return idx === bubbleIndex
         ? 'Bubble'
         : 'Finalist';
@@ -318,6 +297,8 @@ export default function RankingTable({
       case 'Bubble':
         return '🫧 Bubble';
 
+      case 'Periodekampioen':
+        return '🏆 Periodekampioen';
       case 'Finalist':
         return '🏆 Finalist';
 
@@ -355,7 +336,7 @@ export default function RankingTable({
     }
 
     if (
-      status === 'Finalist'
+      status === 'Finalist' || status === 'Periodekampioen'
     ) {
       return '#152019';
     }
