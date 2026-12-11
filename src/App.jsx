@@ -263,9 +263,10 @@ export default function App() {
       rounds,
       roundResults: rankingResults,
       getRoundPlayerCount,
-      getRoundDoublePoints
+      getRoundDoublePoints,
+      bestResultsCount: season?.best_results_count
     });
-  }, [players, rounds, rankingResults]);
+  }, [players, rounds, rankingResults, season?.best_results_count]);
 
   // Alleen deelnemers met een daadwerkelijk verwerkt resultaat staan in de seizoensranglijst.
   const visibleRanking = useMemo(() => ranking.filter(player => Number(player.playedRounds) > 0), [ranking]);
@@ -2435,6 +2436,7 @@ export default function App() {
 
           {view === 'general-stats' && (
             <GeneralStatsView
+              bestResultsCount={season?.best_results_count || undefined}
               ranking={ranking}
               rounds={rounds}
               rankingResults={
