@@ -108,7 +108,7 @@ export default function SeasonArchive({
             <>
               <p style={{ color: '#c6ccb9' }}>
                 {date(round.round_date)} · {round.player_count} deelnemers
-                {round.double_points ? ' · Dubbele punten' : ''}
+                {round.double_points ? ' · Punten ×'+(season.variable_rules?.special_multiplier??2) : ''}
               </p>
               {round.round_type === 'team_event' ? (
                 <TeamEventArchive
