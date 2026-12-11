@@ -1387,6 +1387,7 @@ export async function deleteTeamEventTeam({
  * Importeert één CSV voor Toernooi 1 of Toernooi 2.
  */
 export async function importTeamEventTournamentCSV({
+  rules = {},
   daypotContribution = 5,
   supabase,
   seasonId,
@@ -1463,7 +1464,8 @@ export async function importTeamEventTournamentCSV({
     getTeamEventTournamentPrizes(
       totalTeamEventPlayers,
       csvNames.length,
-      daypotContribution
+      daypotContribution,
+      rules
     );
 
   const {
@@ -1812,10 +1814,9 @@ export async function recalculateTeamEventTeams({
     throw playersError;
   }
 
-  const doublePointsMultiplier =
-    round.double_points
-      ? 2
-      : 1;
+  const {data:seasonRules,error:seasonRulesError}=await supabase.from('seasons').select('variable_rules').eq('id',round.season_id).single();
+  if(seasonRulesError)throw seasonRulesError;
+  const doublePointsMultiplier = round.double_points ? Number(seasonRules?.variable_rules?.special_multiplier ?? 2) : 1;
 
   const calculatedTeams = (
     teams || []
