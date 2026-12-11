@@ -44,6 +44,7 @@ function fromDateTimeLocalValue(value) {
 
 export default function RoundView({
   daypotContribution = 5,
+  rules = {},
   round,
   players,
   results,
@@ -103,20 +104,23 @@ export default function RoundView({
     playerCount,
     splitFirstTwo,
     forceHighFee,
-    daypotContribution
+    daypotContribution,
+    rules
   );
 
   const effectiveDaypotPlayers =
     getEffectiveDaypotPlayers(
       playerCount,
       forceHighFee,
-      daypotContribution
+      daypotContribution,
+      rules
     );
 
   const roundPot = getRoundPrizePool(
     playerCount,
     forceHighFee,
-    daypotContribution
+    daypotContribution,
+    rules
   );
 
   const currentEntries = roundEntries
@@ -247,7 +251,8 @@ export default function RoundView({
       getDisplayRoundPoints(
         position + 1,
         playerCount,
-        doublePoints
+        doublePoints,
+        rules
       );
 
     const prize =
@@ -824,7 +829,7 @@ export default function RoundView({
                     Betaalde plekken:
                   </strong>{' '}
                   {getPaidPlacesForRound(
-                    playerCount
+                    playerCount, rules
                   )}
                 </div>
               </>
