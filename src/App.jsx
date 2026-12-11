@@ -94,7 +94,9 @@ export default function App() {
     reloadData
   } = useRankingData();
 
+  const paymentsEnabled = season?.variable_rules?.payments_enabled === true;
   const [view, setView] = useState('total');
+  useEffect(() => { if (!paymentsEnabled && view === 'payments') setView('total'); }, [paymentsEnabled, view]);
   const [canSubmitDelegatedResults, setCanSubmitDelegatedResults] = useState(false);
   useEffect(() => {
     let active = true;
@@ -792,25 +794,7 @@ export default function App() {
       return false;
     }
 
-    const { error } =
-      await supabase
-        .from('round_entries')
-        .upsert(
-          {
-            season_id: season.id,
-            round_id: round.id,
-            player_id:
-              currentPlayer.id,
-            status:
-              'pending_payment',
-            registered_at:
-              new Date().toISOString()
-          },
-          {
-            onConflict:
-              'round_id,player_id'
-          }
-        );
+    const { error } = await supabase.rpc('optsch_register_ranking_round', { p_round_id: round.id });
 
     if (error) {
       alert(error.message);
@@ -1247,7 +1231,7 @@ export default function App() {
           )
         ) {
           const hasPaid =
-            roundPayments.some(
+            paymentsEnabled && roundPayments.some(
               (payment) =>
                 payment.round_id ===
                   round.id &&
@@ -1472,6 +1456,7 @@ export default function App() {
     round,
     player
   ) => {
+    if (!paymentsEnabled) return null;
     const roundCode =
       round.payment_code ||
       `VR${round.round_number}`;
@@ -1489,6 +1474,7 @@ export default function App() {
     round,
     player
   ) => {
+    if (!paymentsEnabled) return null;
     const amount =
       Number(season?.buy_in) ||
       7.5;
@@ -1510,6 +1496,7 @@ export default function App() {
     round,
     player
   ) => {
+    if (!paymentsEnabled) return;
     if (
       !season?.id ||
       !round?.id ||
@@ -1631,6 +1618,7 @@ export default function App() {
       round,
       player
     ) => {
+      if (!paymentsEnabled) return;
       const payment =
         roundPayments.find(
           (item) =>
@@ -2311,6 +2299,7 @@ export default function App() {
         }}
       >
         <Sidebar
+          paymentsEnabled={paymentsEnabled}
           view={view}
           setView={setView}
           rounds={rounds}
@@ -2393,6 +2382,7 @@ export default function App() {
 
           {view === 'my-rounds' && (
             <MyRoundsView
+              paymentsEnabled={paymentsEnabled}
               currentPlayer={
                 currentPlayer
               }
@@ -2493,6 +2483,7 @@ export default function App() {
 
           {selectedRound && (
             <RoundView
+              paymentsEnabled={paymentsEnabled}
               daypotContribution={daypotContribution}
               rules={season?.variable_rules ?? {}}
               round={selectedRound}
@@ -2664,7 +2655,7 @@ export default function App() {
             />
           )}
 
-          {view === 'payments' &&
+          {view === 'payments' && paymentsEnabled &&
             isAdmin && (
               <PaymentsView
                 players={players}
