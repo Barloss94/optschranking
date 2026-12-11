@@ -43,6 +43,7 @@ function fromDateTimeLocalValue(value) {
 }
 
 export default function RoundView({
+  paymentsEnabled = false,
   daypotContribution = 5,
   rules = {},
   round,
@@ -275,7 +276,7 @@ export default function RoundView({
   ) => {
     switch (status) {
       case 'pending_payment':
-        return 'Wacht op betaling';
+        return paymentsEnabled ? 'Wacht op betaling' : 'Ingeschreven';
 
       case 'registered':
         return 'Ingeschreven';
@@ -817,7 +818,8 @@ export default function RoundView({
                   }
                 </div>
 
-                <div>
+                {paymentsEnabled && (<>
+              <div>
                   <strong>
                     Pot:
                   </strong>{' '}
@@ -1039,6 +1041,7 @@ export default function RoundView({
                   {refundCount}
                 </div>
               </div>
+              </>)}
             </div>
 
             {currentEntries.length ===
@@ -1065,12 +1068,12 @@ export default function RoundView({
                       entry.player;
 
                     const isPaid =
-                      paidPlayerIds.has(
+                      paymentsEnabled && paidPlayerIds.has(
                         entry.player_id
                       );
 
                     const paymentUrl =
-                      player
+                      paymentsEnabled && player
                         ? getRoundPaymentUrl?.(
                             round,
                             player
@@ -1078,7 +1081,7 @@ export default function RoundView({
                         : null;
 
                     const reference =
-                      player
+                      paymentsEnabled && player
                         ? getRoundPaymentReference?.(
                             round,
                             player
@@ -1100,7 +1103,7 @@ export default function RoundView({
                           display:
                             'grid',
                           gridTemplateColumns:
-                            '32px 1.4fr 1fr auto auto auto',
+                            paymentsEnabled ? '32px 1.4fr 1fr auto auto auto' : '32px 1.4fr 1fr auto',
                           gap: 8,
                           alignItems:
                             'center',
@@ -1117,7 +1120,7 @@ export default function RoundView({
                               900
                           }}
                         >
-                          {isPaid
+                          {(isPaid || (!paymentsEnabled && !['no_show','cancelled','refund_due','refunded'].includes(entry.status)))
                             ? '✅'
                             : entry.status ===
                                 'no_show'
@@ -1168,7 +1171,7 @@ export default function RoundView({
                           )}
                         </div>
 
-                        {paymentUrl ? (
+                        {paymentsEnabled && (paymentUrl ? (
                           <a
                             href={
                               paymentUrl
@@ -1180,9 +1183,9 @@ export default function RoundView({
                           </a>
                         ) : (
                           <span />
-                        )}
+                        ))}
 
-                        {player &&
+                        {paymentsEnabled && player &&
                           (isPaid ? (
                             <button
                               type="button"
