@@ -1,3 +1,4 @@
+import PeriodStandings from './PeriodStandings';
 import { useState } from 'react';
 import TeamEventArchive from './TeamEventArchive';
 
@@ -24,6 +25,7 @@ const cell = { padding: '9px 10px', borderBottom: '1px solid rgba(255,255,255,.1
 const menu = { padding: '10px 12px', borderRadius: 8, cursor: 'pointer', background: '#19251d', color: '#fff', border: '1px solid #816c38' };
 
 export default function SeasonArchive({
+  periodRankings = [], directPeriodFinalists = false,
   season, ranking = [], players = [], rounds = [], roundResults = {},
   teamEventTournaments = [], teamEventTeams = [], teamEventPlayers = [],
   finalResults = [], isAdmin = false, payments = [], roundPayments = [], finalExpenses = []
@@ -44,6 +46,7 @@ export default function SeasonArchive({
 
   const sections = [
     ['stand', 'Eindstand'],
+    ...(periodRankings.length?[['periodes','Periodes']]:[]),
     ['rondes', 'Rondeuitslagen'],
     ...(hasTeamEvent ? [['teams', 'Team Event']] : []),
     ['finale', 'Finale'],
@@ -88,6 +91,7 @@ export default function SeasonArchive({
         </div>
       )}
 
+      {section === 'periodes' && <PeriodStandings periods={periodRankings} direct={directPeriodFinalists}/>}
       {section === 'rondes' && (
         <div style={panel}>
           <h3>Alle voorrondes en uitslagen</h3>
