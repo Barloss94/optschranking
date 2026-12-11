@@ -189,19 +189,20 @@ export const getHostFeeForRound = (
   }
 
   const fees=rules?.host_fees ?? [5,6,8,15];
+  const thresholds=rules?.host_fee_thresholds ?? [9,18,36];
   if (forceHighFee) {
     return fees[3];
   }
 
-  if (total <= 9) {
+  if (total <= thresholds[0]) {
     return fees[0];
   }
 
-  if (total <= 18) {
+  if (total <= thresholds[1]) {
     return fees[1];
   }
 
-  if (total <= 36) {
+  if (total <= thresholds[2]) {
     return fees[2];
   }
 
