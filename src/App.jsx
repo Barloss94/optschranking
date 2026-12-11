@@ -267,6 +267,9 @@ export default function App() {
     });
   }, [players, rounds, rankingResults]);
 
+  // Alleen deelnemers met een daadwerkelijk verwerkt resultaat staan in de seizoensranglijst.
+  const visibleRanking = useMemo(() => ranking.filter(player => Number(player.playedRounds) > 0), [ranking]);
+
   const {
     baseFinalists,
     reservePool,
@@ -2228,7 +2231,7 @@ export default function App() {
         />
         <SeasonArchive
           season={season}
-          ranking={ranking}
+          ranking={visibleRanking}
           players={players}
           rounds={rounds}
           roundResults={roundResults}
@@ -2421,7 +2424,7 @@ export default function App() {
 
           {view === 'total' && (
             <RankingTable
-              ranking={ranking}
+              ranking={visibleRanking}
               rounds={rounds}
               finalList={finalList}
               declinedFinalists={
