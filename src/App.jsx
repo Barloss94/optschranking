@@ -264,9 +264,10 @@ export default function App() {
       roundResults: rankingResults,
       getRoundPlayerCount,
       getRoundDoublePoints,
+      rules: season?.variable_rules ?? {},
       bestResultsCount: season?.best_results_count
     });
-  }, [players, rounds, rankingResults, season?.best_results_count]);
+  }, [players, rounds, rankingResults, season?.best_results_count, season?.variable_rules]);
 
   // Alleen deelnemers met een daadwerkelijk verwerkt resultaat staan in de seizoensranglijst.
   const visibleRanking = useMemo(() => ranking.filter(player => Number(player.playedRounds) > 0), [ranking]);
@@ -984,7 +985,7 @@ export default function App() {
           playerCount,
           Boolean(
             round.double_points
-          )
+          ), season?.variable_rules
         )
       : 0;
 
@@ -992,7 +993,7 @@ export default function App() {
       playerCount,
       splitFirstTwo,
       Boolean(round.force_high_fee),
-      daypotContribution
+      daypotContribution, season?.variable_rules
     );
 
     const prize =
@@ -1095,7 +1096,7 @@ export default function App() {
         Boolean(
           round.force_high_fee
         ),
-        daypotContribution
+        daypotContribution, season?.variable_rules
       );
 
       const csvPlayerIds = [];
@@ -1191,7 +1192,7 @@ export default function App() {
             names.length,
             Boolean(
               round.double_points
-            )
+            ), season?.variable_rules
           );
 
         await supabase
@@ -1441,6 +1442,7 @@ export default function App() {
       try {
         const result =
           await importTeamEventTournamentCSV({
+            rules: season?.variable_rules ?? {},
             daypotContribution,
             supabase,
             seasonId: season.id,
@@ -2480,6 +2482,7 @@ export default function App() {
           {selectedRound && (
             <RoundView
               daypotContribution={daypotContribution}
+              rules={season?.variable_rules ?? {}}
               round={selectedRound}
               players={players}
               results={
