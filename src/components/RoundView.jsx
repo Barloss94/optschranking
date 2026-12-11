@@ -43,6 +43,7 @@ function fromDateTimeLocalValue(value) {
 }
 
 export default function RoundView({
+  daypotContribution = 5,
   round,
   players,
   results,
@@ -101,18 +102,21 @@ export default function RoundView({
   const prizes = getRoundPrizes(
     playerCount,
     splitFirstTwo,
-    forceHighFee
+    forceHighFee,
+    daypotContribution
   );
 
   const effectiveDaypotPlayers =
     getEffectiveDaypotPlayers(
       playerCount,
-      forceHighFee
+      forceHighFee,
+      daypotContribution
     );
 
   const roundPot = getRoundPrizePool(
     playerCount,
-    forceHighFee
+    forceHighFee,
+    daypotContribution
   );
 
   const currentEntries = roundEntries
