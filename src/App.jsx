@@ -2446,6 +2446,9 @@ export default function App() {
               maxFinalists={season?.max_finalists ?? 27}
               maxWaitlist={season?.max_waitlist ?? 5}
               periodRankings={periodRankings}
+              periodChampionIds={periodChampionIds}
+              reservePool={reservePool}
+              nextUp={nextUp}
               directPeriodFinalists={Boolean(season?.variable_rules?.direct_period_finalists)}
               ranking={visibleRanking}
               rounds={rounds}
