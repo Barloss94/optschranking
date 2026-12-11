@@ -282,18 +282,22 @@ export default function App() {
       ranking,
       declinedFinalists,
       finaleRegistrations,
-      finaleQualifications
+      finaleQualifications,
+      maxFinalists: season?.max_finalists ?? 27,
+      maxWaitlist: season?.max_waitlist ?? 5
     });
   }, [
     ranking,
     declinedFinalists,
     finaleRegistrations,
-    finaleQualifications
+    finaleQualifications,
+    season?.max_finalists,
+    season?.max_waitlist
   ]);
 
   const finalStackList = useMemo(() => {
-    return buildFinalStackList(finalList);
-  }, [finalList]);
+    return buildFinalStackList(finalList, season?.base_final_stack ?? 20000, season?.total_final_stack ?? 1350000);
+  }, [finalList,season?.base_final_stack,season?.total_final_stack]);
 
   useEffect(() => {
     const interval =
@@ -2430,6 +2434,8 @@ export default function App() {
 
           {view === 'total' && (
             <RankingTable
+              maxFinalists={season?.max_finalists ?? 27}
+              maxWaitlist={season?.max_waitlist ?? 5}
               ranking={visibleRanking}
               rounds={rounds}
               finalList={finalList}
@@ -2568,6 +2574,7 @@ export default function App() {
 
           {view === 'finalists' && (
             <FinalistsView
+                maxFinalists={season?.max_finalists ?? 27}
               finalStackList={
                 finalStackList
               }
