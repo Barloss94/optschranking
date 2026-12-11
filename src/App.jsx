@@ -12,6 +12,7 @@ import Sidebar from './components/Sidebar';
 import PlayerAdminPanel from './components/PlayerAdminPanel';
 import RankingTable from './components/RankingTable';
 import RoundView from './components/RoundView';
+import { buildReportData, downloadReportJSON } from './utils/reportExport';
 import FinalistsView from './components/FinalistsView';
 import FinalView from './components/FinalView';
 import PotView from './components/PotView';
@@ -135,6 +136,26 @@ export default function App() {
   const canManagePlayers = isAdmin;
   const canEnterResults = isHostOrAdmin;
   const canViewRoundPrizes = isHostOrAdmin;
+
+  const exportRoundReport = async (round) => {
+    if (!isAdmin || loadingData || !season?.id) return;
+    try {
+      const { data: schedule, error } = await supabase
+        .from('tournament_schedule').select('round_number,round_date,schedule_type,double_points,period_end,special_name')
+        .eq('season_id', season.id);
+      if (error) throw new Error('Kalender laden mislukt: '+error.message);
+      const notes = window.prompt('Bijzonderheden van de avond (optioneel, bijvoorbeeld een bevestigde deal):', '');
+      if (notes === null) return;
+      const data = buildReportData({
+        season, round, rounds, players, rankingResults, roundResults,
+        teamEventTournaments, teamEventTeams, teamEventPlayers,
+        declinedFinalists, finaleRegistrations, finaleQualifications, schedule: schedule || [], notes
+      });
+      downloadReportJSON(data);
+    } catch (error) {
+      window.alert(error.message || 'JSON-export mislukt.');
+    }
+  };
 
   const finaleLocked = Boolean(
     finaleSettings?.finale_locked
@@ -2466,6 +2487,7 @@ export default function App() {
               paymentsEnabled={paymentsEnabled}
               daypotContribution={daypotContribution}
               rules={season?.variable_rules ?? {}}
+              onExportReport={isAdmin && !loadingData ? exportRoundReport : undefined}
               round={selectedRound}
               players={players}
               results={
