@@ -60,6 +60,7 @@ export default function RoundView({
   canViewRoundPrizes,
   canDeleteRound = false,
   onDeleteRound,
+  onExportReport,
 
   splitFirstTwo,
   setSplitFirstTwo,
@@ -408,6 +409,17 @@ export default function RoundView({
       <h2>
         Ronde {round.round_number}{round.period_end ? ' · Afsluiting periode '+round.period_end : round.special_slot ? ' · '+(round.special_name|| (isTeamEvent?'Team Event':'Speciale ronde (nog in te vullen)'))+' '+(round.special_slot==='before'?'vóór':'na')+' zomerstop' : ''}
       </h2>
+
+      {onExportReport && playerCount > 0 && (
+        <div style={{ marginBottom: 16 }}>
+          <button type="button" onClick={() => onExportReport(round)}>
+            Gegevens voor nabeschouwing (JSON)
+          </button>
+          <p style={{ fontSize: 13, color: '#aaa', marginTop: 6 }}>
+            Download de volledige verwerkte ronde en standen voor een handmatig verslag in ChatGPT.
+          </p>
+        </div>
+      )}
 
       {canDeleteRound && (
         <div
