@@ -203,7 +203,8 @@ export const getHostFeeForRound = (
 
 export const getEffectiveDaypotPlayers = (
   playerCount,
-  forceHighFee = false
+  forceHighFee = false,
+  daypotContribution = 5
 ) => {
   const total =
     Number(playerCount) || 0;
@@ -220,13 +221,14 @@ export const getEffectiveDaypotPlayers = (
 
   return Math.max(
     0,
-    total - hostFee / 5
+    daypotContribution > 0 ? total - hostFee / daypotContribution : 0
   );
 };
 
 export const getRoundPrizePool = (
   playerCount,
-  forceHighFee = false
+  forceHighFee = false,
+  daypotContribution = 5
 ) => {
   const total =
     Number(playerCount) || 0;
@@ -236,7 +238,7 @@ export const getRoundPrizePool = (
   }
 
   const grossPot =
-    total * 5;
+    total * daypotContribution;
 
   const hostFee =
     getHostFeeForRound(
@@ -251,7 +253,8 @@ export const getRoundPrizePool = (
 };
 
 export const getTeamEventTournamentPrizePool = (
-  playerCount
+  playerCount,
+  daypotContribution = 5
 ) => {
   const total =
     Number(playerCount) || 0;
@@ -262,13 +265,14 @@ export const getTeamEventTournamentPrizePool = (
 
   return Math.max(
     0,
-    (total * 5 - 15) / 2
+    (total * daypotContribution - 15) / 2
   );
 };
 
 export const getTeamEventTournamentPrizes = (
   totalPlayers,
-  tournamentPlayers
+  tournamentPlayers,
+  daypotContribution = 5
 ) => {
   const paidPlaces =
     getPaidPlacesForRound(
@@ -286,7 +290,8 @@ export const getTeamEventTournamentPrizes = (
 
   const totalPot =
     getTeamEventTournamentPrizePool(
-      totalPlayers
+      totalPlayers,
+      daypotContribution
     );
 
   if (
@@ -393,7 +398,8 @@ export const splitFirstTwoPrizes = (
 export const getRoundPrizes = (
   playerCount,
   splitFirstTwo = false,
-  forceHighFee = false
+  forceHighFee = false,
+  daypotContribution = 5
 ) => {
   const paidPlaces =
     getPaidPlacesForRound(
@@ -408,7 +414,8 @@ export const getRoundPrizes = (
   const totalPot =
     getRoundPrizePool(
       playerCount,
-      forceHighFee
+      forceHighFee,
+      daypotContribution
     );
 
   if (
