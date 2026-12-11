@@ -8,6 +8,7 @@ import {
 import { formatEuro } from '../utils/formatters';
 
 export default function Sidebar({
+  paymentsEnabled = false,
   view,
   setView,
   rounds,
@@ -231,7 +232,7 @@ export default function Sidebar({
             )}
             {isAdmin && (
               <>
-                <button
+                {paymentsEnabled && (<button
                   onClick={() =>
                     selectView(
                       'payments'
@@ -245,7 +246,7 @@ export default function Sidebar({
                   }
                 >
                   💳 Openstaande buy-ins
-                </button>
+                </button>)}
 
                 <button
                   onClick={() =>
