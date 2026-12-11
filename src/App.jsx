@@ -95,7 +95,7 @@ export default function App() {
   } = useRankingData();
 
   const paymentsEnabled = season?.variable_rules?.payments_enabled === true;
-  const [view, setView] = useState('total');
+  const [view, setView] = useState('overview');
   useEffect(() => { if (!paymentsEnabled && view === 'payments') setView('total'); }, [paymentsEnabled, view]);
   const [canSubmitDelegatedResults, setCanSubmitDelegatedResults] = useState(false);
   useEffect(() => {
@@ -2121,7 +2121,7 @@ export default function App() {
 
     const canvas =
       await html2canvas(element, {
-        backgroundColor: '#070908',
+        backgroundColor: '#0d1914',
         scale: 2,
         useCORS: true,
         onclone: (clonedDocument) => {
@@ -2290,14 +2290,7 @@ export default function App() {
         onReset={resetAll}
       />
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns:
-            'minmax(300px, 360px) minmax(0, 1fr)',
-          gap: 24
-        }}
-      >
+      <main className="ranking-layout">
         <Sidebar
           paymentsEnabled={paymentsEnabled}
           view={view}
@@ -2316,8 +2309,10 @@ export default function App() {
             registrationNotificationCount
           }
           onAddRound={addRound}
-        >
-          <PlayerAdminPanel
+        />
+
+        {view !== 'overview' && <section id="ranking-content" ref={exportRef} className="ranking-content-panel">
+          {view === 'players' && isAdmin && <><h2>Spelerbeheer</h2><PlayerAdminPanel
             canAddPlayers={
               canAddPlayers
             }
@@ -2332,23 +2327,8 @@ export default function App() {
             onDeletePlayer={
               deletePlayer
             }
-          />
-        </Sidebar>
-
-        <section
-          ref={exportRef}
-          style={{
-            border:
-              '1px solid rgba(212, 175, 87, 0.2)',
-            padding: 20,
-            borderRadius: 15,
-            background:
-              'linear-gradient(145deg, rgba(19, 32, 25, 0.98), rgba(9, 14, 11, 0.99))',
-            boxShadow:
-              '0 18px 40px rgba(0, 0, 0, 0.34)',
-            overflowX: 'auto'
-          }}
-        >
+          /></>}
+          {view === 'rounds' && <><p className="ranking-eyebrow">Voorrondeuitslagen</p><h2>Rondeuitslagen</h2><p>Kies hierboven een ronde om de uitslag te bekijken.</p></>}
           {view === 'info' && (
             <InfoView
               profile={profile}
@@ -2746,8 +2726,9 @@ export default function App() {
                 }
               />
             )}
-        </section>
-      </div>
+        </section>}
+      </main>
+      <footer className="ranking-footer">© OPTSCH · Ranking</footer>
     </div>
   );
 }
