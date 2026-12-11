@@ -1085,7 +1085,9 @@ export const buildFinalLists = ({
   ranking,
   declinedFinalists,
   finaleRegistrations = [],
-  finaleQualifications = []
+  finaleQualifications = [],
+  maxFinalists = MAX_FINALISTS,
+  maxWaitlist = MAX_WAITLIST
 }) => {
   const declinedIds = new Set(declinedFinalists.map(item => item.player_id));
   const confirmedIds = new Set(finaleRegistrations
@@ -1095,10 +1097,10 @@ export const buildFinalLists = ({
   const frozen = finaleQualifications.length > 0;
   const qualifications = frozen
     ? [...finaleQualifications].sort((a, b) => a.rank_position - b.rank_position)
-    : ranking.slice(0, MAX_FINALISTS + MAX_WAITLIST).map((player, index) => ({
+    : ranking.filter(p=>p.playedRounds>0).slice(0, maxFinalists + maxWaitlist).map((player, index) => ({
         player_id: player.id,
         rank_position: index + 1,
-        qualification_type: index < MAX_FINALISTS ? 'finalist' : 'waitlist'
+        qualification_type: index < maxFinalists ? 'finalist' : 'waitlist'
       }));
   const entries = qualifications.map(q => ({ ...q, player: byId.get(q.player_id) }))
     .filter(q => q.player);
@@ -1108,7 +1110,7 @@ export const buildFinalLists = ({
   const priority = q => confirmedIds.has(q.player_id) ? 0 : q.qualification_type === 'finalist' ? 1 : 2;
   const selectedIds = new Set(entries.filter(q => !declinedIds.has(q.player_id))
     .sort((a, b) => priority(a) - priority(b) || a.rank_position - b.rank_position)
-    .slice(0, MAX_FINALISTS).map(q => q.player_id));
+    .slice(0, maxFinalists).map(q => q.player_id));
   const activeBase = baseFinalists.filter(player => selectedIds.has(player.id));
   const replacements = availableReserves.filter(player => selectedIds.has(player.id))
     .sort((a, b) => Number(confirmedIds.has(b.id)) - Number(confirmedIds.has(a.id)));
@@ -1122,7 +1124,9 @@ export const buildFinalLists = ({
 };
 
 export const buildFinalStackList = (
-  finalList
+  finalList,
+  baseStack = BASE_FINAL_STACK,
+  totalStack = TOTAL_FINAL_STACK
 ) => {
   const totalFinalistPoints =
     finalList.reduce(
@@ -1137,12 +1141,12 @@ export const buildFinalStackList = (
 
   const totalBaseStack =
     finalList.length *
-    BASE_FINAL_STACK;
+    baseStack;
 
   const remainingStack =
     Math.max(
       0,
-      TOTAL_FINAL_STACK -
+      totalStack -
         totalBaseStack
     );
 
@@ -1156,7 +1160,7 @@ export const buildFinalStackList = (
                 totalFinalistPoints
               ) *
               remainingStack
-            : 0;
+            : remainingStack / Math.max(1,finalList.length);
 
         const bonusStack =
           roundTo100(rawBonus);
@@ -1164,10 +1168,10 @@ export const buildFinalStackList = (
         return {
           ...player,
           baseStack:
-            BASE_FINAL_STACK,
+            baseStack,
           bonusStack,
           finalStack:
-            BASE_FINAL_STACK +
+            baseStack +
             bonusStack
         };
       }
@@ -1182,7 +1186,7 @@ export const buildFinalStackList = (
     );
 
   const diff =
-    TOTAL_FINAL_STACK -
+    totalStack -
     currentTotal;
 
   if (
