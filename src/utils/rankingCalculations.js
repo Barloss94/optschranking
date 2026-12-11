@@ -1115,7 +1115,7 @@ export const buildPeriodRankings = (ranking,rounds,roundResults,rules={}) => (ru
  const players=ranking.map(p=>{
    const scores=indexes.map(({i})=>p.roundDetails[i]).filter(x=>x?.hasData).map(x=>x.points).sort((a,b)=>b-a);
    return {...p,periodPlayed:scores.length,periodPoints:scores.slice(0,period.best).reduce((a,b)=>a+b,0)};
- }).filter(p=>p.periodPlayed>0).sort((a,b)=>b.periodPoints-a.periodPoints||a.periodPlayed-b.periodPlayed||a.displayName.localeCompare(b.displayName,'nl')||String(a.id).localeCompare(String(b.id)));
+ }).filter(p=>p.periodPlayed>0).sort((a,b)=>b.periodPoints-a.periodPoints||a.periodPlayed-b.periodPlayed||(a.displayName<b.displayName?-1:a.displayName>b.displayName?1:0)||String(a.id).localeCompare(String(b.id)));
  return {number:index+1,rounds:period.rounds,best:period.best,complete,players};
 });
 export const buildFinalLists = ({
