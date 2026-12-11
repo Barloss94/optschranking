@@ -1,39 +1,60 @@
 import LoginBox from './LoginBox';
 
 export default function AppHeader({
-  user, profile, profileLoading, profileError, onRetryProfile, isAdmin,
-  season, seasons = [], onSelectSeason, finaleLocked, onToggleFinaleLock,
-  onUndoDecline, undoDisabled, onExport, onReset
+  user,
+  profile,
+  profileLoading,
+  profileError,
+  onRetryProfile,
+  isAdmin,
+  finaleLocked,
+  onToggleFinaleLock,
+  onUndoDecline,
+  undoDisabled,
+  onExport,
+  onReset
 }) {
   return (
-    <header className="ranking-portal-header">
-      <div className="ranking-brand-row">
-        <div className="ranking-wordmark"><span className="ranking-mark" aria-hidden="true">O</span><div><strong>OPTSCH</strong><small>POKERCOMPETITIES</small></div></div>
-        <div className="ranking-session"><LoginBox user={user} profile={profile} profileLoading={profileLoading} profileError={profileError} onRetryProfile={onRetryProfile}/></div>
+    <header
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 20,
+        gap: 12,
+        flexWrap: 'wrap'
+      }}
+    >
+      <h1 style={{ margin: 0 }}>OPTSCH RANKING 2026</h1>
+
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <LoginBox user={user} profile={profile} profileLoading={profileLoading} profileError={profileError} onRetryProfile={onRetryProfile} />
+
+        {isAdmin && (
+          <>
+            <button
+              onClick={onToggleFinaleLock}
+              style={{
+                background: finaleLocked ? '#b71c1c' : '#1b5e20',
+                color: '#fff',
+                fontWeight: 'bold'
+              }}
+            >
+              {finaleLocked ? '🔒 Deelnemerslijst gelockt' : '🔓 Deelnemerslijst open'}
+            </button>
+
+            <button onClick={onUndoDecline} disabled={undoDisabled}>
+              ↩️ Undo afmelding
+            </button>
+
+            <button onClick={onExport}>📸 Download afbeelding</button>
+
+            <button onClick={onReset} style={{ color: 'red' }}>
+              Reset
+            </button>
+          </>
+        )}
       </div>
-      <div className="ranking-hero">
-        <div>
-          <p className="ranking-eyebrow">Jouw competities · Ranking</p>
-          <h1>OPTSCH <span>Ranking</span></h1>
-          <p>Bekijk de stand, speelkalender, rondeuitslagen en jouw prestaties.</p>
-        </div>
-        <div className="ranking-season-picker">
-          <label htmlFor="ranking-season">Seizoen</label>
-          <select id="ranking-season" aria-label="Selecteer Rankingseizoen" value={season?.id || ''} onChange={event=>onSelectSeason?.(event.target.value)}>
-            {!seasons.length && <option value="">Nog geen seizoen</option>}
-            {seasons.map(item=><option key={item.id} value={item.id}>{item.year}{item.is_active?' · Actief':' · Archief'}</option>)}
-          </select>
-        </div>
-      </div>
-      {isAdmin && <details className="ranking-header-actions">
-        <summary>Beheeracties</summary>
-        <div>
-          <button onClick={onToggleFinaleLock}>{finaleLocked?'🔒 Deelnemerslijst gelockt':'🔓 Deelnemerslijst open'}</button>
-          <button onClick={onUndoDecline} disabled={undoDisabled}>Afmelding ongedaan maken</button>
-          <button onClick={onExport}>Download afbeelding</button>
-          <button onClick={onReset} className="ranking-danger">Reset</button>
-        </div>
-      </details>}
     </header>
   );
 }

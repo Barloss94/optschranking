@@ -12,7 +12,6 @@ import Sidebar from './components/Sidebar';
 import PlayerAdminPanel from './components/PlayerAdminPanel';
 import RankingTable from './components/RankingTable';
 import RoundView from './components/RoundView';
-import { buildReportData, downloadReportJSON } from './utils/reportExport';
 import FinalistsView from './components/FinalistsView';
 import FinalView from './components/FinalView';
 import PotView from './components/PotView';
@@ -26,14 +25,11 @@ import InfoView from './components/InfoView';
 import GeneralStatsView from './components/GeneralStatsView';
 import TournamentScheduleView from './components/TournamentScheduleView';
 import SettingsView from './components/SettingsView';
-import SeasonArchive from './components/SeasonArchive';
-import DelegatedResultsView from './components/DelegatedResultsView';
 
 import { extractPlayerNamesFromCSV, extractFinalResultsFromCSV } from './utils/csv';
 import { normalizeName } from './utils/formatters';
 import {
   buildFinalLists,
-  buildPeriodRankings,
   buildFinalStackList,
   buildRanking,
   getDisplayRoundPoints,
@@ -62,15 +58,12 @@ export default function App() {
     profileError,
     reloadProfile,
     isAdmin,
-    isTechnicalAdmin,
     isHostOrAdmin,
     financialStatsEnabled
   } = useAuthProfile();
 
   const {
     season,
-    seasons,
-    setSelectedSeasonId,
     players,
     playerAliases,
     rounds,
@@ -95,19 +88,7 @@ export default function App() {
     reloadData
   } = useRankingData();
 
-  const paymentsEnabled = season?.variable_rules?.payments_enabled === true;
-  const [view, setView] = useState('overview');
-  useEffect(() => { if (!paymentsEnabled && view === 'payments') setView('total'); }, [paymentsEnabled, view]);
-  const [canSubmitDelegatedResults, setCanSubmitDelegatedResults] = useState(false);
-  useEffect(() => {
-    let active = true;
-    setCanSubmitDelegatedResults(false);
-    if (!user?.id) return () => {active=false;};
-    void supabase.rpc('optsch_can_submit_ranking_results').then(({data,error}) => {
-      if(active && !error) setCanSubmitDelegatedResults(data===true);
-    });
-    return () => {active=false;};
-  }, [user?.id]);
+  const [view, setView] = useState('total');
   const [splitFirstTwo, setSplitFirstTwo] =
     useState(false);
   const [newExpenseLabel, setNewExpenseLabel] =
@@ -136,26 +117,6 @@ export default function App() {
   const canManagePlayers = isAdmin;
   const canEnterResults = isHostOrAdmin;
   const canViewRoundPrizes = isHostOrAdmin;
-
-  const exportRoundReport = async (round) => {
-    if (!isAdmin || loadingData || !season?.id) return;
-    try {
-      const { data: schedule, error } = await supabase
-        .from('tournament_schedule').select('round_number,round_date,schedule_type,double_points,period_end,special_name')
-        .eq('season_id', season.id);
-      if (error) throw new Error('Kalender laden mislukt: '+error.message);
-      const notes = window.prompt('Bijzonderheden van de avond (optioneel, bijvoorbeeld een bevestigde deal):', '');
-      if (notes === null) return;
-      const data = buildReportData({
-        season, round, rounds, players, rankingResults, roundResults,
-        teamEventTournaments, teamEventTeams, teamEventPlayers,
-        declinedFinalists, finaleRegistrations, finaleQualifications, schedule: schedule || [], notes
-      });
-      downloadReportJSON(data);
-    } catch (error) {
-      window.alert(error.message || 'JSON-export mislukt.');
-    }
-  };
 
   const finaleLocked = Boolean(
     finaleSettings?.finale_locked
@@ -287,17 +248,10 @@ export default function App() {
       rounds,
       roundResults: rankingResults,
       getRoundPlayerCount,
-      getRoundDoublePoints,
-      rules: season?.variable_rules ?? {},
-      bestResultsCount: season?.best_results_count
+      getRoundDoublePoints
     });
-  }, [players, rounds, rankingResults, season?.best_results_count, season?.variable_rules]);
+  }, [players, rounds, rankingResults]);
 
-  // Alleen deelnemers met een daadwerkelijk verwerkt resultaat staan in de seizoensranglijst.
-  const visibleRanking = useMemo(() => ranking.filter(player => Number(player.playedRounds) > 0), [ranking]);
-
-  const periodRankings=useMemo(()=>buildPeriodRankings(ranking,rounds,rankingResults,season?.variable_rules),[ranking,rounds,rankingResults,season?.variable_rules]);
-  const periodChampionIds=useMemo(()=>season?.variable_rules?.direct_period_finalists?periodRankings.filter(p=>p.complete&&p.players.length).map(p=>p.players[0].id):[],[periodRankings,season?.variable_rules]);
   const {
     baseFinalists,
     reservePool,
@@ -309,24 +263,18 @@ export default function App() {
       ranking,
       declinedFinalists,
       finaleRegistrations,
-      finaleQualifications,
-      periodChampionIds,
-      maxFinalists: season?.max_finalists ?? 27,
-      maxWaitlist: season?.max_waitlist ?? 5
+      finaleQualifications
     });
   }, [
     ranking,
     declinedFinalists,
     finaleRegistrations,
-    finaleQualifications,
-    season?.max_finalists,
-    season?.max_waitlist,
-    periodChampionIds
+    finaleQualifications
   ]);
 
   const finalStackList = useMemo(() => {
-    return buildFinalStackList(finalList, season?.base_final_stack ?? 20000, season?.total_final_stack ?? 1350000);
-  }, [finalList,season?.base_final_stack,season?.total_final_stack]);
+    return buildFinalStackList(finalList);
+  }, [finalList]);
 
   useEffect(() => {
     const interval =
@@ -343,8 +291,6 @@ export default function App() {
       );
   }, [reloadData]);
 
-  const finalPotContribution = Number(season?.final_pot_contribution ?? 2.5);
-  const daypotContribution = season?.final_pot_contribution == null ? 5 : Number(season.buy_in) - finalPotContribution;
   const finalPotBreakdown = useMemo(() => {
     return rounds.map((round) => {
       const isTeamEvent =
@@ -365,10 +311,10 @@ export default function App() {
       return {
         round: round.round_number,
         entries,
-        contribution: entries * finalPotContribution
+        contribution: entries * 2.5
       };
     });
-  }, [rounds, teamEventPlayers, finalPotContribution]);
+  }, [rounds, teamEventPlayers]);
 
   const grossFinalPot = useMemo(() => {
     return finalPotBreakdown.reduce(
@@ -421,7 +367,7 @@ export default function App() {
           payoutPot: 2260,
           removedRemainder: 0
         }
-      : getSafePayouts(finalPot,season?.variable_rules);
+      : getSafePayouts(finalPot);
 
   const addAudit = async (message) => {
     if (!season?.id) return;
@@ -815,7 +761,25 @@ export default function App() {
       return false;
     }
 
-    const { error } = await supabase.rpc('optsch_register_ranking_round', { p_round_id: round.id });
+    const { error } =
+      await supabase
+        .from('round_entries')
+        .upsert(
+          {
+            season_id: season.id,
+            round_id: round.id,
+            player_id:
+              currentPlayer.id,
+            status:
+              'pending_payment',
+            registered_at:
+              new Date().toISOString()
+          },
+          {
+            onConflict:
+              'round_id,player_id'
+          }
+        );
 
     if (error) {
       alert(error.message);
@@ -995,15 +959,14 @@ export default function App() {
           playerCount,
           Boolean(
             round.double_points
-          ), season?.variable_rules
+          )
         )
       : 0;
 
     const prizes = getRoundPrizes(
       playerCount,
       splitFirstTwo,
-      Boolean(round.force_high_fee),
-      daypotContribution, season?.variable_rules
+      Boolean(round.force_high_fee)
     );
 
     const prize =
@@ -1105,8 +1068,7 @@ export default function App() {
         splitFirstTwo,
         Boolean(
           round.force_high_fee
-        ),
-        daypotContribution, season?.variable_rules
+        )
       );
 
       const csvPlayerIds = [];
@@ -1202,7 +1164,7 @@ export default function App() {
             names.length,
             Boolean(
               round.double_points
-            ), season?.variable_rules
+            )
           );
 
         await supabase
@@ -1252,7 +1214,7 @@ export default function App() {
           )
         ) {
           const hasPaid =
-            paymentsEnabled && roundPayments.some(
+            roundPayments.some(
               (payment) =>
                 payment.round_id ===
                   round.id &&
@@ -1452,8 +1414,6 @@ export default function App() {
       try {
         const result =
           await importTeamEventTournamentCSV({
-            rules: season?.variable_rules ?? {},
-            daypotContribution,
             supabase,
             seasonId: season.id,
             round,
@@ -1477,7 +1437,6 @@ export default function App() {
     round,
     player
   ) => {
-    if (!paymentsEnabled) return null;
     const roundCode =
       round.payment_code ||
       `VR${round.round_number}`;
@@ -1495,7 +1454,6 @@ export default function App() {
     round,
     player
   ) => {
-    if (!paymentsEnabled) return null;
     const amount =
       Number(season?.buy_in) ||
       7.5;
@@ -1517,7 +1475,6 @@ export default function App() {
     round,
     player
   ) => {
-    if (!paymentsEnabled) return;
     if (
       !season?.id ||
       !round?.id ||
@@ -1639,7 +1596,6 @@ export default function App() {
       round,
       player
     ) => {
-      if (!paymentsEnabled) return;
       const payment =
         roundPayments.find(
           (item) =>
@@ -2142,7 +2098,7 @@ export default function App() {
 
     const canvas =
       await html2canvas(element, {
-        backgroundColor: '#0d1914',
+        backgroundColor: '#070908',
         scale: 2,
         useCORS: true,
         onclone: (clonedDocument) => {
@@ -2211,18 +2167,6 @@ export default function App() {
         )
       : null;
 
-  // Gasten krijgen uitsluitend de melding dat hun account op akkoord wacht.
-  // Ook bij een directe link naar Ranking zijn gegevens en beheerschermen niet zichtbaar.
-  if (!loadingAuth && user && profile?.role === 'viewer') {
-    return (
-      <div className="container" style={{ padding: 24, color: '#fff', minHeight: '100vh' }}>
-        <h1>Account in behandeling</h1>
-        <p>Je OPTSCH-account is aangemaakt, maar moet nog worden goedgekeurd
-          door Barry, Jordi of Daniël. Tot die tijd kun je de Ranking niet bekijken.</p>
-      </div>
-    );
-  }
-
   if (loadingAuth || loadingData) {
     return (
       <div
@@ -2235,43 +2179,6 @@ export default function App() {
         }}
       >
         Laden...
-      </div>
-    );
-  }
-
-  // Gearchiveerde seizoenen hebben een apart, volledig alleen-lezen overzicht.
-  // Geen registratie-, host- of beheeracties worden hier aangeboden.
-  if (season && season.is_active === false) {
-    return (
-      <div className="container" style={{ padding: 20, color: '#fff', minHeight: '100vh' }}>
-        <AppHeader
-          user={user}
-          profile={profile}
-          profileLoading={profileLoading}
-          profileError={profileError}
-          onRetryProfile={reloadProfile}
-          isAdmin={false}
-          season={season}
-          seasons={seasons}
-          onSelectSeason={setSelectedSeasonId}
-        />
-        <SeasonArchive
-          season={season}
-          periodRankings={periodRankings}
-          directPeriodFinalists={Boolean(season?.variable_rules?.direct_period_finalists)}
-          ranking={visibleRanking}
-          players={players}
-          rounds={rounds}
-          roundResults={roundResults}
-          teamEventTournaments={teamEventTournaments}
-          teamEventTeams={teamEventTeams}
-          teamEventPlayers={teamEventPlayers}
-          finalResults={finalResults}
-          isAdmin={isAdmin}
-          payments={payments}
-          roundPayments={roundPayments}
-          finalExpenses={finalExpenses}
-        />
       </div>
     );
   }
@@ -2293,9 +2200,6 @@ export default function App() {
         profileError={profileError}
         onRetryProfile={reloadProfile}
         isAdmin={isAdmin}
-        season={season}
-        seasons={seasons}
-        onSelectSeason={setSelectedSeasonId}
         finaleLocked={finaleLocked}
         onToggleFinaleLock={
           toggleFinaleLock
@@ -2311,15 +2215,19 @@ export default function App() {
         onReset={resetAll}
       />
 
-      <main className="ranking-layout">
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns:
+            'minmax(300px, 360px) minmax(0, 1fr)',
+          gap: 24
+        }}
+      >
         <Sidebar
-          paymentsEnabled={paymentsEnabled}
           view={view}
           setView={setView}
           rounds={rounds}
           isAdmin={isAdmin}
-          canManageUsers={isTechnicalAdmin}
-          canSubmitResults={canSubmitDelegatedResults && Number(season?.year)>=2027}
           showMyRounds={showMyRounds}
           grossFinalPot={grossFinalPot}
           totalFinalExpenses={
@@ -2330,10 +2238,8 @@ export default function App() {
             registrationNotificationCount
           }
           onAddRound={addRound}
-        />
-
-        {view !== 'overview' && <section id="ranking-content" ref={exportRef} className="ranking-content-panel">
-          {view === 'players' && isAdmin && <><h2>Spelerbeheer</h2><PlayerAdminPanel
+        >
+          <PlayerAdminPanel
             canAddPlayers={
               canAddPlayers
             }
@@ -2348,8 +2254,23 @@ export default function App() {
             onDeletePlayer={
               deletePlayer
             }
-          /></>}
-          {view === 'rounds' && <><p className="ranking-eyebrow">Voorrondeuitslagen</p><h2>Rondeuitslagen</h2><p>Kies hierboven een ronde om de uitslag te bekijken.</p></>}
+          />
+        </Sidebar>
+
+        <section
+          ref={exportRef}
+          style={{
+            border:
+              '1px solid rgba(212, 175, 87, 0.2)',
+            padding: 20,
+            borderRadius: 15,
+            background:
+              'linear-gradient(145deg, rgba(19, 32, 25, 0.98), rgba(9, 14, 11, 0.99))',
+            boxShadow:
+              '0 18px 40px rgba(0, 0, 0, 0.34)',
+            overflowX: 'auto'
+          }}
+        >
           {view === 'info' && (
             <InfoView
               profile={profile}
@@ -2383,7 +2304,6 @@ export default function App() {
 
           {view === 'my-rounds' && (
             <MyRoundsView
-              paymentsEnabled={paymentsEnabled}
               currentPlayer={
                 currentPlayer
               }
@@ -2434,14 +2354,7 @@ export default function App() {
 
           {view === 'total' && (
             <RankingTable
-              maxFinalists={season?.max_finalists ?? 27}
-              maxWaitlist={season?.max_waitlist ?? 5}
-              periodRankings={periodRankings}
-              periodChampionIds={periodChampionIds}
-              reservePool={reservePool}
-              nextUp={nextUp}
-              directPeriodFinalists={Boolean(season?.variable_rules?.direct_period_finalists)}
-              ranking={visibleRanking}
+              ranking={ranking}
               rounds={rounds}
               finalList={finalList}
               declinedFinalists={
@@ -2452,7 +2365,6 @@ export default function App() {
 
           {view === 'general-stats' && (
             <GeneralStatsView
-              bestResultsCount={season?.best_results_count || undefined}
               ranking={ranking}
               rounds={rounds}
               rankingResults={
@@ -2484,10 +2396,6 @@ export default function App() {
 
           {selectedRound && (
             <RoundView
-              paymentsEnabled={paymentsEnabled}
-              daypotContribution={daypotContribution}
-              rules={season?.variable_rules ?? {}}
-              onExportReport={isAdmin && !loadingData ? exportRoundReport : undefined}
               round={selectedRound}
               players={players}
               results={
@@ -2582,7 +2490,6 @@ export default function App() {
 
           {view === 'finalists' && (
             <FinalistsView
-                maxFinalists={season?.max_finalists ?? 27}
               finalStackList={
                 finalStackList
               }
@@ -2647,17 +2554,7 @@ export default function App() {
             />
           )}
 
-          {view === 'delegated-results' && canSubmitDelegatedResults && Number(season?.year)>=2027 && (
-            <DelegatedResultsView
-              season={season}
-              rounds={rounds}
-              players={players}
-              roundResults={roundResults}
-              onSaved={reloadData}
-            />
-          )}
-
-          {view === 'payments' && paymentsEnabled &&
+          {view === 'payments' &&
             isAdmin && (
               <PaymentsView
                 players={players}
@@ -2722,7 +2619,7 @@ export default function App() {
             )}
 
           {view === 'users' &&
-            isTechnicalAdmin && (
+            isAdmin && (
               <UserManagementView
                 players={players}
               />
@@ -2748,9 +2645,8 @@ export default function App() {
                 }
               />
             )}
-        </section>}
-      </main>
-      <footer className="ranking-footer">© OPTSCH · Ranking</footer>
+        </section>
+      </div>
     </div>
   );
 }

@@ -396,7 +396,6 @@ export default function UserManagementView({ players }) {
                       value={
                         profile.role || 'viewer'
                       }
-                      disabled={profile.role === 'admin'}
                       onChange={(e) =>
                         updateProfile(
                           profile.id,
@@ -411,18 +410,20 @@ export default function UserManagementView({ players }) {
                       }}
                     >
                       <option value="viewer">
-                        Gast (in afwachting)
+                        viewer
                       </option>
 
                       <option value="player">
-                        Speler
+                        player
                       </option>
 
-                      {profile.role === 'admin' && (
-                        <option value="admin">
-                          Technisch admin
-                        </option>
-                      )}
+                      <option value="host">
+                        host
+                      </option>
+
+                      <option value="admin">
+                        admin
+                      </option>
                     </select>
                   </td>
 

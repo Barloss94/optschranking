@@ -10,7 +10,6 @@ import {
 import { supabase } from '../lib/supabaseClient';
 
 export default function FinalistsView({
-  maxFinalists = MAX_FINALISTS,
   finalStackList,
   baseFinalists,
   reservePool,
@@ -942,7 +941,7 @@ export default function FinalistsView({
                         >
                           <strong>
                             #
-                            {maxFinalists +
+                            {MAX_FINALISTS +
                               idx +
                               1}{' '}
                             {
@@ -1031,7 +1030,7 @@ export default function FinalistsView({
           <h3>
             🏆 Finalisten (
             {finalStackList.length}/
-            {maxFinalists})
+            {MAX_FINALISTS})
           </h3>
 
           <div
@@ -1465,7 +1464,7 @@ export default function FinalistsView({
                       <div>
                         <strong>
                           #
-                          {maxFinalists +
+                          {MAX_FINALISTS +
                             idx +
                             1}{' '}
                           {

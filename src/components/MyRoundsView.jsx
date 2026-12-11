@@ -48,7 +48,6 @@ function getStartOfLocalDay(value) {
 }
 
 export default function MyRoundsView({
-  paymentsEnabled = false,
   currentPlayer,
   season,
   rounds,
@@ -609,7 +608,9 @@ export default function MyRoundsView({
         inschrijving opent zichtbaar.
         Na de laatste rankingronde zien
         gekwalificeerde spelers hier ook
-        de finale. {paymentsEnabled ? 'Je inschrijving voor rankingrondes is pas definitief na betaling.' : 'Je inschrijving is direct definitief; betalen via de app is dit seizoen uitgeschakeld.'}
+        de finale. Je inschrijving voor
+        rankingrondes is pas definitief
+        na betaling.
       </div>
 
       <div
@@ -627,7 +628,8 @@ export default function MyRoundsView({
                   )
                 : null;
 
-            const paid = paymentsEnabled && isPaid(round);
+            const paid =
+              isPaid(round);
 
             const registrationState =
               getRegistrationState(
@@ -635,7 +637,7 @@ export default function MyRoundsView({
               );
 
             const paymentUrl =
-              paymentsEnabled && round.id
+              round.id
                 ? getRoundPaymentUrl?.(
                     round,
                     currentPlayer
@@ -919,10 +921,11 @@ export default function MyRoundsView({
                           )
                         }
                       >
-                        {paymentsEnabled ? 'Inschrijven en betalen' : 'Inschrijven'}
+                        Inschrijven en
+                        betalen
                       </button>
 
-                      {paymentsEnabled && (<button
+                      <button
                         onClick={() =>
                           handleRegisterAndShare(
                             round,
@@ -932,7 +935,7 @@ export default function MyRoundsView({
                       >
                         Inschrijven en
                         betaallink delen
-                      </button>)}
+                      </button>
                     </div>
                   )}
 
@@ -994,7 +997,7 @@ export default function MyRoundsView({
                   )}
 
                 {!isFinale &&
-                  entry && paymentsEnabled &&
+                  entry &&
                   !paid && (
                     <>
                       <div
@@ -1054,7 +1057,7 @@ export default function MyRoundsView({
 
                 {!isFinale &&
                   entry &&
-                  (paid || (!paymentsEnabled && ['registered','admin_added','pending_payment'].includes(entry.status))) &&
+                  paid &&
                   !playerHasResult && (
                     <div
                       style={{

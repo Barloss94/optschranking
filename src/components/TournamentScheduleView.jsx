@@ -69,12 +69,6 @@ function toIcsUtc(value) {
 }
 
 function getScheduleTypeLabel(item) {
-  if(item.special_slot){
-    const title=item.special_name||(item.schedule_type==='team_event'?'Team Event':'Speciale ronde (nog in te vullen)');
-    return title+' · '+(item.special_slot==='before'?'vóór':'na')+' zomerstop'+(item.double_points?' · dubbele punten':'');
-  }
-  if(item.period_end)return 'Periodeafsluiting '+item.period_end+' · dubbele punten';
-
   if (
     item.schedule_type ===
     'final_confirmed'
@@ -126,7 +120,6 @@ function isFinaleType(type) {
 }
 
 function getItemLabel(item) {
-  if(item.special_slot||item.period_end)return '✨ Ronde '+item.round_number;
   if (
     item.schedule_type ===
     'final_confirmed'
@@ -1967,8 +1960,26 @@ export default function TournamentScheduleView({
                           marginTop: 5
                         }}
                       >
-                        {getScheduleTypeLabel(item)}
-                    </div>
+                        {item.schedule_type ===
+                        'final_confirmed'
+                          ? '🏆 Finale bevestigd'
+                          : item.schedule_type ===
+                              'final_provisional'
+                            ? '🕒 Finale onder voorbehoud'
+                            : item.schedule_type ===
+                                'double_points'
+                              ? '✨ Dubbele punten'
+                              : item.schedule_type ===
+                                  'team_event'
+                                ? '👥 Team Event'
+                                : '♠ Normaal'}
+
+                        {item.schedule_type ===
+                          'team_event' &&
+                        item.double_points
+                          ? ' · x2 punten'
+                          : ''}
+                      </div>
                     </div>
                   </div>
 

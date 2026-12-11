@@ -43,9 +43,6 @@ function fromDateTimeLocalValue(value) {
 }
 
 export default function RoundView({
-  paymentsEnabled = false,
-  daypotContribution = 5,
-  rules = {},
   round,
   players,
   results,
@@ -60,7 +57,6 @@ export default function RoundView({
   canViewRoundPrizes,
   canDeleteRound = false,
   onDeleteRound,
-  onExportReport,
 
   splitFirstTwo,
   setSplitFirstTwo,
@@ -105,24 +101,18 @@ export default function RoundView({
   const prizes = getRoundPrizes(
     playerCount,
     splitFirstTwo,
-    forceHighFee,
-    daypotContribution,
-    rules
+    forceHighFee
   );
 
   const effectiveDaypotPlayers =
     getEffectiveDaypotPlayers(
       playerCount,
-      forceHighFee,
-      daypotContribution,
-      rules
+      forceHighFee
     );
 
   const roundPot = getRoundPrizePool(
     playerCount,
-    forceHighFee,
-    daypotContribution,
-    rules
+    forceHighFee
   );
 
   const currentEntries = roundEntries
@@ -253,8 +243,7 @@ export default function RoundView({
       getDisplayRoundPoints(
         position + 1,
         playerCount,
-        doublePoints,
-        rules
+        doublePoints
       );
 
     const prize =
@@ -277,7 +266,7 @@ export default function RoundView({
   ) => {
     switch (status) {
       case 'pending_payment':
-        return paymentsEnabled ? 'Wacht op betaling' : 'Ingeschreven';
+        return 'Wacht op betaling';
 
       case 'registered':
         return 'Ingeschreven';
@@ -407,7 +396,7 @@ export default function RoundView({
   return (
     <>
       <h2>
-        Ronde {round.round_number}{round.period_end ? ' · Afsluiting periode '+round.period_end : round.special_slot ? ' · '+(round.special_name|| (isTeamEvent?'Team Event':'Speciale ronde (nog in te vullen)'))+' '+(round.special_slot==='before'?'vóór':'na')+' zomerstop' : ''}
+        Ronde {round.round_number}
       </h2>
 
       {canDeleteRound && (
@@ -438,17 +427,6 @@ export default function RoundView({
           >
             Ronde verwijderen
           </button>
-        </div>
-      )}
-
-      {onExportReport && playerCount > 0 && (
-        <div style={{ marginBottom: 16 }}>
-          <button type="button" onClick={() => onExportReport(round)}>
-            Gegevens voor nabeschouwing (JSON)
-          </button>
-          <p style={{ fontSize: 13, color: '#aaa', marginTop: 6 }}>
-            Download de volledige verwerkte ronde en standen voor een handmatig verslag in ChatGPT.
-          </p>
         </div>
       )}
 
@@ -669,7 +647,6 @@ export default function RoundView({
                 checked={
                   isTeamEvent
                 }
-                disabled={Boolean(round.period_end)}
                 onChange={(event) =>
                   onUpdateRound(
                     round.id,
@@ -701,7 +678,6 @@ export default function RoundView({
                 checked={
                   doublePoints
                 }
-                disabled={Boolean(round.period_end)}
                 onChange={(event) =>
                   onUpdateRound(
                     round.id,
@@ -714,7 +690,7 @@ export default function RoundView({
                 }
               />
 
-              {round.period_end?'Periodeafsluiting (×2)':'Dubbele punten (×'+(rules?.special_multiplier ?? 2)+')'}
+              Dubbele punten
             </label>
 
             {!isTeamEvent &&
@@ -844,7 +820,7 @@ export default function RoundView({
                     Betaalde plekken:
                   </strong>{' '}
                   {getPaidPlacesForRound(
-                    playerCount, rules
+                    playerCount
                   )}
                 </div>
               </>
@@ -876,7 +852,8 @@ export default function RoundView({
                 marginTop: 0
               }}
             >
-              {paymentsEnabled ? '📋 Deelnemers & buy-ins' : '📋 Deelnemers'}
+              📋 Deelnemers &
+              buy-ins
             </h3>
 
             {canEnterResults && (
@@ -978,7 +955,6 @@ export default function RoundView({
                 </div>
               </div>
 
-              {paymentsEnabled && (<>
               <div>
                 <div
                   style={{
@@ -1052,7 +1028,6 @@ export default function RoundView({
                   {refundCount}
                 </div>
               </div>
-              </>)}
             </div>
 
             {currentEntries.length ===
@@ -1079,12 +1054,12 @@ export default function RoundView({
                       entry.player;
 
                     const isPaid =
-                      paymentsEnabled && paidPlayerIds.has(
+                      paidPlayerIds.has(
                         entry.player_id
                       );
 
                     const paymentUrl =
-                      paymentsEnabled && player
+                      player
                         ? getRoundPaymentUrl?.(
                             round,
                             player
@@ -1092,7 +1067,7 @@ export default function RoundView({
                         : null;
 
                     const reference =
-                      paymentsEnabled && player
+                      player
                         ? getRoundPaymentReference?.(
                             round,
                             player
@@ -1114,7 +1089,7 @@ export default function RoundView({
                           display:
                             'grid',
                           gridTemplateColumns:
-                            paymentsEnabled ? '32px 1.4fr 1fr auto auto auto' : '32px 1.4fr 1fr auto',
+                            '32px 1.4fr 1fr auto auto auto',
                           gap: 8,
                           alignItems:
                             'center',
@@ -1131,7 +1106,7 @@ export default function RoundView({
                               900
                           }}
                         >
-                          {(isPaid || (!paymentsEnabled && !['no_show','cancelled','refund_due','refunded'].includes(entry.status)))
+                          {isPaid
                             ? '✅'
                             : entry.status ===
                                 'no_show'
@@ -1182,7 +1157,7 @@ export default function RoundView({
                           )}
                         </div>
 
-                        {paymentsEnabled && (paymentUrl ? (
+                        {paymentUrl ? (
                           <a
                             href={
                               paymentUrl
@@ -1194,9 +1169,9 @@ export default function RoundView({
                           </a>
                         ) : (
                           <span />
-                        ))}
+                        )}
 
-                        {paymentsEnabled && player &&
+                        {player &&
                           (isPaid ? (
                             <button
                               type="button"

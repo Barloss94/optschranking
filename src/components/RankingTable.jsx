@@ -1,4 +1,3 @@
-import PeriodStandings from './PeriodStandings';
 import {
   MAX_FINALISTS,
   MAX_WAITLIST
@@ -14,10 +13,6 @@ import {
 } from '../utils/csv';
 
 export default function RankingTable({
-  periodRankings = [], directPeriodFinalists = false,
-  reservePool = null, nextUp = undefined, periodChampionIds = [],
-  maxFinalists = MAX_FINALISTS,
-  maxWaitlist = MAX_WAITLIST,
   ranking,
   rounds,
   finalList = [],
@@ -229,7 +224,7 @@ export default function RankingTable({
       ? Math.max(
           ...finalistRankingIndexes
         )
-      : maxFinalists - 1;
+      : MAX_FINALISTS - 1;
 
   const shiftedEligiblePlayers =
     ranking.filter(
@@ -242,9 +237,32 @@ export default function RankingTable({
         )
     );
 
-  const nextUpPlayer = nextUp === undefined ? shiftedEligiblePlayers[0] || null : nextUp;
-  const waitlistIds = new Set((reservePool ?? ranking.slice(maxFinalists,maxFinalists+maxWaitlist)).filter(p=>!declinedIds.has(p.id)&&!finalistIds.has(p.id)).map(p=>p.id));
-  const periodWinners = new Set(periodChampionIds);
+  const nextUpPlayer =
+    shiftedEligiblePlayers[0] || null;
+
+  const waitlistIds =
+    new Set(
+      ranking
+        .slice(
+          MAX_FINALISTS,
+          MAX_FINALISTS +
+            MAX_WAITLIST
+        )
+        .filter(
+          (player) =>
+            !declinedIds.has(
+              player.id
+            ) &&
+            !finalistIds.has(
+              player.id
+            )
+        )
+        .map(
+          (player) =>
+            player.id
+        )
+    );
+
   const getPlayerStatus = (
     player,
     idx
@@ -258,7 +276,6 @@ export default function RankingTable({
     if (
       finalistIds.has(player.id)
     ) {
-      if(periodWinners.has(player.id))return 'Periodekampioen';
       return idx === bubbleIndex
         ? 'Bubble'
         : 'Finalist';
@@ -297,8 +314,6 @@ export default function RankingTable({
       case 'Bubble':
         return '🫧 Bubble';
 
-      case 'Periodekampioen':
-        return '🏆 Periodekampioen';
       case 'Finalist':
         return '🏆 Finalist';
 
@@ -336,7 +351,7 @@ export default function RankingTable({
     }
 
     if (
-      status === 'Finalist' || status === 'Periodekampioen'
+      status === 'Finalist'
     ) {
       return '#152019';
     }
@@ -467,7 +482,6 @@ export default function RankingTable({
         </span>
       </div>
 
-      <PeriodStandings periods={periodRankings} direct={directPeriodFinalists}/>
       <div
         className="ranking-mobile-list"
       >

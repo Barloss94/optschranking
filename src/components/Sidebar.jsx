@@ -1,77 +1,467 @@
-import { useState } from 'react';
+import {
+  useState
+} from 'react';
+import {
+  activeMenuBtn,
+  menuBtn
+} from '../styles/tableStyles';
 import { formatEuro } from '../utils/formatters';
 
 export default function Sidebar({
-  paymentsEnabled = false, view, setView, rounds, isAdmin, canManageUsers = false,
-  canSubmitResults = false, showMyRounds, grossFinalPot, totalFinalExpenses,
-  finalPot, registrationNotificationCount, onAddRound, children
+  view,
+  setView,
+  rounds,
+  isAdmin,
+  showMyRounds,
+  grossFinalPot,
+  totalFinalExpenses,
+  finalPot,
+  registrationNotificationCount,
+  onAddRound,
+  children
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const overview = view === 'overview';
-  const personal = showMyRounds ? [
-    ['my-rounds','🎟','Mijn rondes','Bekijk je aanmeldingen en komende toernooien.'],
-    ['my-stats','📊','Mijn statistieken','Je eigen resultaten en prestaties.']
-  ] : [];
-  const competition = [
-    ['total','🏆','Algemene stand','Het klassement en de periodestanden.'],
-    ['schedule','📅','Toernooischema','Alle speeldata en geplande rondes.'],
-    ['rounds','♠','Rondeuitslagen','Bekijk de uitslagen per voorronde.'],
-    ['general-stats','📈','Algemene statistieken','Prestaties en cijfers van het seizoen.'],
-    ['finalists','👥','Finalisten / reserves','Kwalificatie en wachtlijst voor de finale.'],
-    ['final','🎯','Finale','Finale-informatie, stacks en uitslag.'],
-    ['info','ℹ','Informatie','Spelregels en praktische informatie.']
-  ];
-  const management = [
-    ...(canSubmitResults ? [['delegated-results','📝','Rankinguitslag toevoegen','Voer een voorrondeuitslag in.']] : []),
-    ...(isAdmin ? [
-      ['players','👤','Spelerbeheer','Spelers toevoegen en beheren.'],
-      ['pot','€','Finalepot','Opbouw, inkomsten en uitgaven.'],
-      ...(paymentsEnabled ? [['payments','💳','Openstaande buy-ins','Bekijk betalingen en openstaande bedragen.']] : []),
-      ['aliases','🏷','Aliasbeheer','Beheer alternatieve spelersnamen.'],
-      ...(canManageUsers ? [['users','👥','Gebruikersbeheer','Accounts en registraties'+(registrationNotificationCount>0?' · '+registrationNotificationCount+' nieuw':'')+'.']] : []),
-      ['audit','📋','Auditlog','Bekijk geregistreerde wijzigingen.'],
-      ['settings','⚙','Instellingen','Finale- en Rankingbeheer.']
-    ] : [])
-  ];
-  const groups = [['Jouw Ranking',personal],['Competitie',competition],['Beheer',management]].filter(([,items])=>items.length);
-  const selectView = (next) => {
-    setView(next);setMenuOpen(false);
-    if(next!=='overview')requestAnimationFrame(()=>document.getElementById('ranking-content')?.scrollIntoView({block:'start'}));
+  const [
+    mobileOpen,
+    setMobileOpen
+  ] = useState(false);
+
+  const selectView = (
+    nextView
+  ) => {
+    setView(nextView);
+    setMobileOpen(false);
   };
-  const nav = (items) => items.map(([id,icon,label,description])=>(
-    <button key={id} type="button" className={'ranking-nav-card'+(view===id?' is-current':'')} onClick={()=>selectView(id)} aria-current={view===id?'page':undefined}>
-      <span className="ranking-nav-icon" aria-hidden="true">{icon}</span>
-      <span className="ranking-nav-label">{label}</span>
-      {overview && <span className="ranking-nav-description">{description}</span>}
-      {overview && <span className="ranking-nav-action">Open onderdeel <span aria-hidden="true">→</span></span>}
-    </button>
-  ));
+
   return (
-    <nav className={'ranking-navigation'+(overview?' is-overview':'')} aria-label="Rankingonderdelen">
-      {!overview && <div className="ranking-navigation-bar">
-        <button type="button" className="ranking-back" onClick={()=>selectView('overview')}>← Rankingoverzicht</button>
-        <button type="button" className="ranking-back" aria-expanded={menuOpen} aria-controls="ranking-quick-nav" onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?'Sluit menu':'☰ Onderdelen'}</button>
-      </div>}
-      {(overview||menuOpen) && <div id="ranking-quick-nav">
-        {groups.map(([label,items])=><section className="ranking-nav-group" key={label}>
-          <div className="ranking-section-heading"><p className="ranking-eyebrow">{label}</p></div>
-          <div className="ranking-nav-grid">{nav(items)}</div>
-        </section>)}
-        {overview && isAdmin && <div className="ranking-admin-summary">
-          <div><p className="ranking-eyebrow">Bruto finalepot</p><strong>{formatEuro(grossFinalPot)}</strong></div>
-          <div><p className="ranking-eyebrow">Finale-uitgaven</p><strong>{formatEuro(totalFinalExpenses)}</strong></div>
-          <div><p className="ranking-eyebrow">Netto finalepot</p><strong>{formatEuro(finalPot)}</strong></div>
-          <button type="button" onClick={onAddRound}>+ Nieuwe ronde</button>
-        </div>}
-      </div>}
-      {(view==='rounds'||view.startsWith('round-')) && <div className="ranking-round-picker">
-        <label htmlFor="ranking-round-choice">Kies een ronde</label>
-        <select id="ranking-round-choice" value={view.startsWith('round-')?view:''} onChange={e=>selectView(e.target.value||'rounds')}>
-          <option value="">Selecteer een ronde</option>
-          {rounds.map(r=><option key={r.id} value={'round-'+r.round_number}>Ronde {r.round_number}{r.special_name?' · '+r.special_name:r.double_points?' · Dubbele punten':''}</option>)}
-        </select>
-        {isAdmin && <button type="button" onClick={onAddRound}>+ Nieuwe ronde</button>}
-      </div>}
-    </nav>
+    <aside
+      className={`app-sidebar ${
+        mobileOpen
+          ? 'mobile-open'
+          : ''
+      }`}
+      style={{
+        border: '1px solid #333',
+        padding: 16,
+        borderRadius: 12,
+        background: '#111'
+      }}
+    >
+      <button
+        type="button"
+        className="sidebar-mobile-toggle"
+        onClick={() =>
+          setMobileOpen(
+            (current) =>
+              !current
+          )
+        }
+        aria-expanded={
+          mobileOpen
+        }
+      >
+        {mobileOpen
+          ? '✕ Menu sluiten'
+          : '☰ Menu openen'}
+      </button>
+
+      <div className="sidebar-content">
+        {isAdmin && (
+          <button
+            onClick={onAddRound}
+            style={{
+              width: '100%',
+              marginBottom: 10
+            }}
+          >
+            ➕ Nieuwe ronde
+          </button>
+        )}
+
+        <div
+          style={{
+            marginBottom: 16
+          }}
+        >
+          <h3
+            style={{
+              marginBottom: 10
+            }}
+          >
+            Menu
+          </h3>
+
+          <div
+            className="sidebar-main-menu"
+            style={{
+              display: 'grid',
+              gap: 8,
+              marginBottom: 16
+            }}
+          >
+            {showMyRounds && (
+              <>
+                <button
+                  onClick={() =>
+                    selectView(
+                      'my-rounds'
+                    )
+                  }
+                  style={
+                    view ===
+                    'my-rounds'
+                      ? activeMenuBtn
+                      : menuBtn
+                  }
+                >
+                  🎟️ Mijn rondes
+                </button>
+
+                <button
+                  onClick={() =>
+                    selectView(
+                      'my-stats'
+                    )
+                  }
+                  style={
+                    view ===
+                    'my-stats'
+                      ? activeMenuBtn
+                      : menuBtn
+                  }
+                >
+                  📊 Mijn statistieken
+                </button>
+              </>
+            )}
+
+            <button
+              onClick={() =>
+                selectView('total')
+              }
+              style={
+                view === 'total'
+                  ? activeMenuBtn
+                  : menuBtn
+              }
+            >
+              🏆 Algemene stand
+            </button>
+
+            <button
+              onClick={() =>
+                selectView(
+                  'general-stats'
+                )
+              }
+              style={
+                view ===
+                'general-stats'
+                  ? activeMenuBtn
+                  : menuBtn
+              }
+            >
+              📈 Algemene statistieken
+            </button>
+
+            <button
+              onClick={() =>
+                selectView(
+                  'schedule'
+                )
+              }
+              style={
+                view ===
+                'schedule'
+                  ? activeMenuBtn
+                  : menuBtn
+              }
+            >
+              📅 Toernooischema
+            </button>
+
+            <button
+              onClick={() =>
+                selectView(
+                  'finalists'
+                )
+              }
+              style={
+                view ===
+                'finalists'
+                  ? activeMenuBtn
+                  : menuBtn
+              }
+            >
+              👥 Finalisten / Waitlist
+            </button>
+
+            <button
+              onClick={() =>
+                selectView('final')
+              }
+              style={
+                view === 'final'
+                  ? activeMenuBtn
+                  : menuBtn
+              }
+            >
+              🎯 Finale
+            </button>
+
+            <button
+              onClick={() =>
+                selectView('info')
+              }
+              style={
+                view === 'info'
+                  ? activeMenuBtn
+                  : menuBtn
+              }
+            >
+              ℹ️ Info
+            </button>
+
+            {isAdmin && (
+              <>
+                <button
+                  onClick={() =>
+                    selectView(
+                      'payments'
+                    )
+                  }
+                  style={
+                    view ===
+                    'payments'
+                      ? activeMenuBtn
+                      : menuBtn
+                  }
+                >
+                  💳 Openstaande buy-ins
+                </button>
+
+                <button
+                  onClick={() =>
+                    selectView(
+                      'pot'
+                    )
+                  }
+                  style={
+                    view === 'pot'
+                      ? activeMenuBtn
+                      : menuBtn
+                  }
+                >
+                  💰 Finalepot overzicht
+                </button>
+
+                <button
+                  onClick={() =>
+                    selectView(
+                      'audit'
+                    )
+                  }
+                  style={
+                    view === 'audit'
+                      ? activeMenuBtn
+                      : menuBtn
+                  }
+                >
+                  📋 Audit log
+                </button>
+
+                <button
+                  onClick={() =>
+                    selectView(
+                      'users'
+                    )
+                  }
+                  style={
+                    view === 'users'
+                      ? activeMenuBtn
+                      : menuBtn
+                  }
+                >
+                  👤 Gebruikersbeheer
+
+                  {registrationNotificationCount >
+                    0 && (
+                    <span
+                      style={{
+                        color:
+                          '#ffd740',
+                        fontWeight:
+                          900,
+                        marginLeft: 6
+                      }}
+                    >
+                      🔔{' '}
+                      {
+                        registrationNotificationCount
+                      }
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  onClick={() =>
+                    selectView(
+                      'aliases'
+                    )
+                  }
+                  style={
+                    view === 'aliases'
+                      ? activeMenuBtn
+                      : menuBtn
+                  }
+                >
+                  🏷️ Aliasbeheer
+                </button>
+
+                <button
+                  onClick={() =>
+                    selectView(
+                      'settings'
+                    )
+                  }
+                  style={
+                    view ===
+                    'settings'
+                      ? activeMenuBtn
+                      : menuBtn
+                  }
+                >
+                  ⚙️ Instellingen
+                </button>
+              </>
+            )}
+          </div>
+
+          <h4
+            style={{
+              marginBottom: 8,
+              color: '#aaa'
+            }}
+          >
+            Rondes
+          </h4>
+
+          <div
+            className="sidebar-rounds"
+            style={{
+              display: 'grid',
+              gap: 6
+            }}
+          >
+            {rounds.map(
+              (round) => (
+                <button
+                  key={
+                    round.id
+                  }
+                  onClick={() =>
+                    selectView(
+                      `round-${round.round_number}`
+                    )
+                  }
+                  style={
+                    view ===
+                    `round-${round.round_number}`
+                      ? activeMenuBtn
+                      : menuBtn
+                  }
+                >
+                  🏁 Ronde{' '}
+                  {
+                    round.round_number
+                  }
+                </button>
+              )
+            )}
+          </div>
+        </div>
+
+        {isAdmin && (
+          <div
+            style={{
+              marginBottom: 16,
+              padding: 12,
+              background:
+                '#181818',
+              borderRadius: 10
+            }}
+          >
+            <div
+              style={{
+                fontSize: 12,
+                color: '#aaa'
+              }}
+            >
+              Bruto finalepot
+            </div>
+
+            <div
+              style={{
+                fontSize: 24,
+                fontWeight: 800
+              }}
+            >
+              {formatEuro(
+                grossFinalPot
+              )}
+            </div>
+
+            <div
+              style={{
+                fontSize: 12,
+                color: '#aaa',
+                marginTop: 10
+              }}
+            >
+              Finale-uitgaven
+            </div>
+
+            <div
+              style={{
+                fontSize: 20,
+                fontWeight: 700,
+                color:
+                  totalFinalExpenses >
+                  0
+                    ? '#ff8a80'
+                    : '#ccc'
+              }}
+            >
+              -{' '}
+              {formatEuro(
+                totalFinalExpenses
+              )}
+            </div>
+
+            <div
+              style={{
+                fontSize: 12,
+                color: '#aaa',
+                marginTop: 10
+              }}
+            >
+              Netto finalepot
+            </div>
+
+            <div
+              style={{
+                fontSize: 28,
+                fontWeight: 800
+              }}
+            >
+              {formatEuro(
+                finalPot
+              )}
+            </div>
+          </div>
+        )}
+
+        {children}
+      </div>
+    </aside>
   );
 }

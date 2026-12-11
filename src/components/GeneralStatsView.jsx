@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import {
-  BEST_RESULTS_COUNT as DEFAULT_BEST_RESULTS_COUNT
+  BEST_RESULTS_COUNT
 } from '../constants/rankingConstants';
 
 const MIN_AVERAGE_ROUNDS = 10;
@@ -19,8 +19,7 @@ export default function GeneralStatsView({
   ranking,
   rounds,
   rankingResults,
-  teamEventPlayers,
-  bestResultsCount = DEFAULT_BEST_RESULTS_COUNT
+  teamEventPlayers
 }) {
   const stats = useMemo(() => {
     const playedRounds = rounds.filter(
@@ -308,7 +307,7 @@ export default function GeneralStatsView({
       averages.filter(
         (player) =>
           player.playedRounds >
-          bestResultsCount
+          BEST_RESULTS_COUNT
       );
 
     const highestCountedAverage =
@@ -353,8 +352,7 @@ export default function GeneralStatsView({
     ranking,
     rounds,
     rankingResults,
-    teamEventPlayers,
-    bestResultsCount
+    teamEventPlayers
   ]);
 
   const cardStyle = {
@@ -795,14 +793,14 @@ export default function GeneralStatsView({
             alleen spelers mee die
             meer dan{' '}
             {
-              bestResultsCount
+              BEST_RESULTS_COUNT
             }{' '}
             toernooien hebben
             gespeeld. Het gemiddelde
             wordt berekend over hun
             beste{' '}
             {
-              bestResultsCount
+              BEST_RESULTS_COUNT
             }{' '}
             meetellende scores.
           </div>
@@ -817,7 +815,7 @@ export default function GeneralStatsView({
               Nog geen speler heeft
               meer dan{' '}
               {
-                bestResultsCount
+                BEST_RESULTS_COUNT
               }{' '}
               toernooien gespeeld.
             </div>

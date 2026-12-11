@@ -23,8 +23,7 @@ export const roundDown025 = (n) =>
 
 export const getRoundPoints = (
   position,
-  totalPlayers,
-  rules = {}
+  totalPlayers
 ) => {
   if (
     !position ||
@@ -38,7 +37,7 @@ export const getRoundPoints = (
     totalPlayers - position + 1;
 
   const bonusPoints =
-    (Array.isArray(rules?.bonus_points) ? Number(rules.bonus_points[position-1]) : BONUS_POINTS[position]) || 0;
+    BONUS_POINTS[position] || 0;
 
   return basePoints + bonusPoints;
 };
@@ -46,23 +45,20 @@ export const getRoundPoints = (
 export const getDisplayRoundPoints = (
   position,
   totalPlayers,
-  doublePoints = false,
-  rules = {}
+  doublePoints = false
 ) => {
   const basePoints = getRoundPoints(
     position,
-    totalPlayers,
-    rules
+    totalPlayers
   );
 
   return doublePoints
-    ? basePoints * Number(rules?.special_multiplier ?? 2)
+    ? basePoints * 2
     : basePoints;
 };
 
 export const getPaidPlacesForRound = (
-  playerCount,
-  rules = {}
+  playerCount
 ) => {
   if (
     !playerCount ||
@@ -72,14 +68,13 @@ export const getPaidPlacesForRound = (
   }
 
   return Math.min(
-    Number(rules?.max_paid_places ?? 6),
-    Math.ceil(playerCount * Number(rules?.paid_percentage ?? 15)/100)
+    6,
+    Math.ceil(playerCount * 0.15)
   );
 };
 
 export const getRoundPayoutPercentages = (
-  paidPlaces,
-  rules = {}
+  paidPlaces
 ) => {
   const payoutMap = {
     1: [100],
@@ -173,13 +168,12 @@ export const getRoundPayoutPercentages = (
     ]
   };
 
-  return rules?.['payout_'+paidPlaces] ?? payoutMap[paidPlaces] ?? [];
+  return payoutMap[paidPlaces] || [];
 };
 
 export const getHostFeeForRound = (
   playerCount,
-  forceHighFee = false,
-  rules = {}
+  forceHighFee = false
 ) => {
   const total =
     Number(playerCount) || 0;
@@ -188,32 +182,28 @@ export const getHostFeeForRound = (
     return 0;
   }
 
-  const fees=rules?.host_fees ?? [5,6,8,15];
-  const thresholds=rules?.host_fee_thresholds ?? [9,18,36];
   if (forceHighFee) {
-    return fees[3];
+    return 15;
   }
 
-  if (total <= thresholds[0]) {
-    return fees[0];
+  if (total <= 9) {
+    return 5;
   }
 
-  if (total <= thresholds[1]) {
-    return fees[1];
+  if (total <= 18) {
+    return 6;
   }
 
-  if (total <= thresholds[2]) {
-    return fees[2];
+  if (total <= 36) {
+    return 8;
   }
 
-  return fees[3];
+  return 15;
 };
 
 export const getEffectiveDaypotPlayers = (
   playerCount,
-  forceHighFee = false,
-  daypotContribution = 5,
-  rules = {}
+  forceHighFee = false
 ) => {
   const total =
     Number(playerCount) || 0;
@@ -225,21 +215,18 @@ export const getEffectiveDaypotPlayers = (
   const hostFee =
     getHostFeeForRound(
       total,
-      forceHighFee,
-      rules
+      forceHighFee
     );
 
   return Math.max(
     0,
-    daypotContribution > 0 ? total - hostFee / daypotContribution : 0
+    total - hostFee / 5
   );
 };
 
 export const getRoundPrizePool = (
   playerCount,
-  forceHighFee = false,
-  daypotContribution = 5,
-  rules = {}
+  forceHighFee = false
 ) => {
   const total =
     Number(playerCount) || 0;
@@ -249,13 +236,12 @@ export const getRoundPrizePool = (
   }
 
   const grossPot =
-    total * daypotContribution;
+    total * 5;
 
   const hostFee =
     getHostFeeForRound(
       total,
-      forceHighFee,
-      rules
+      forceHighFee
     );
 
   return Math.max(
@@ -265,9 +251,7 @@ export const getRoundPrizePool = (
 };
 
 export const getTeamEventTournamentPrizePool = (
-  playerCount,
-  daypotContribution = 5,
-  rules = {}
+  playerCount
 ) => {
   const total =
     Number(playerCount) || 0;
@@ -278,20 +262,17 @@ export const getTeamEventTournamentPrizePool = (
 
   return Math.max(
     0,
-    (total * daypotContribution - Number(rules?.team_fee ?? 15)) / 2
+    (total * 5 - 15) / 2
   );
 };
 
 export const getTeamEventTournamentPrizes = (
   totalPlayers,
-  tournamentPlayers,
-  daypotContribution = 5,
-  rules = {}
+  tournamentPlayers
 ) => {
   const paidPlaces =
     getPaidPlacesForRound(
-      tournamentPlayers,
-      rules
+      tournamentPlayers
     );
 
   if (!paidPlaces) {
@@ -300,15 +281,12 @@ export const getTeamEventTournamentPrizes = (
 
   const percentages =
     getRoundPayoutPercentages(
-      paidPlaces,
-      rules
+      paidPlaces
     );
 
   const totalPot =
     getTeamEventTournamentPrizePool(
-      totalPlayers,
-      daypotContribution,
-      rules
+      totalPlayers
     );
 
   if (
@@ -415,28 +393,22 @@ export const splitFirstTwoPrizes = (
 export const getRoundPrizes = (
   playerCount,
   splitFirstTwo = false,
-  forceHighFee = false,
-  daypotContribution = 5,
-  rules = {}
+  forceHighFee = false
 ) => {
   const paidPlaces =
     getPaidPlacesForRound(
-      playerCount,
-      rules
+      playerCount
     );
 
   const percentages =
     getRoundPayoutPercentages(
-      paidPlaces,
-      rules
+      paidPlaces
     );
 
   const totalPot =
     getRoundPrizePool(
       playerCount,
-      forceHighFee,
-      daypotContribution,
-      rules
+      forceHighFee
     );
 
   if (
@@ -516,7 +488,7 @@ export const getRoundPrizes = (
 };
 
 export const getSafePayouts = (
-  pot, rules = {}
+  pot
 ) => {
   const rawPot =
     Number(pot) || 0;
@@ -555,11 +527,6 @@ export const getSafePayouts = (
     };
   }
 
-  if(rules?.custom_final_payout && Array.isArray(rules.final_payout_percentages)){
-    const units=Math.floor(roundedPot/5),exact=rules.final_payout_percentages.map(p=>units*Number(p)/100),alloc=exact.map(Math.floor);
-    let left=units-alloc.reduce((a,b)=>a+b,0);const order=exact.map((v,i)=>({i,f:v-alloc[i]})).sort((a,b)=>b.f-a.f||a.i-b.i);for(const x of order){if(left--<=0)break;alloc[x.i]++;}
-    return {places:alloc.map(v=>v*5),payoutPot:roundedPot,removedRemainder};
-  }
   const payoutUnits =
     Math.round(
       roundedPot / 5
@@ -923,9 +890,7 @@ export const buildRanking = ({
   rounds,
   roundResults,
   getRoundPlayerCount,
-  getRoundDoublePoints,
-  bestResultsCount = BEST_RESULTS_COUNT,
-  rules = {}
+  getRoundDoublePoints
 }) => {
   const data =
     players.map((player) => {
@@ -981,8 +946,7 @@ export const buildRanking = ({
                   totalPlayers,
                   getRoundDoublePoints(
                     round.round_number
-                  ),
-                  rules
+                  )
                 );
 
           return {
@@ -1030,7 +994,7 @@ export const buildRanking = ({
           rankedRoundDetails
             .slice(
               0,
-              Math.max(1, Number(bestResultsCount) || BEST_RESULTS_COUNT)
+              BEST_RESULTS_COUNT
             )
             .map(
               (detail) =>
@@ -1109,24 +1073,11 @@ export const buildRanking = ({
   );
 };
 
-export const buildPeriodRankings = (ranking,rounds,roundResults,rules={}) => (rules?.periods||[]).map((period,index)=>{
- const wanted=new Set(period.rounds.map(Number));
- const indexes=rounds.map((r,i)=>({r,i})).filter(x=>wanted.has(Number(x.r.round_number)));
- const complete=indexes.length===wanted.size&&indexes.every(({r})=>Number(r.player_count)>0&&(roundResults[r.round_number]||[]).filter(x=>x.player_id).length===Number(r.player_count));
- const players=ranking.map(p=>{
-   const scores=indexes.map(({i})=>p.roundDetails[i]).filter(x=>x?.hasData).map(x=>x.points).sort((a,b)=>b-a);
-   return {...p,periodPlayed:scores.length,periodPoints:scores.slice(0,period.best).reduce((a,b)=>a+b,0)};
- }).filter(p=>p.periodPlayed>0).sort((a,b)=>b.periodPoints-a.periodPoints||a.periodPlayed-b.periodPlayed||(a.displayName<b.displayName?-1:a.displayName>b.displayName?1:0)||String(a.id).localeCompare(String(b.id)));
- return {number:index+1,rounds:period.rounds,best:period.best,complete,players};
-});
 export const buildFinalLists = ({
   ranking,
   declinedFinalists,
   finaleRegistrations = [],
-  finaleQualifications = [],
-  maxFinalists = MAX_FINALISTS,
-  maxWaitlist = MAX_WAITLIST,
-  periodChampionIds = []
+  finaleQualifications = []
 }) => {
   const declinedIds = new Set(declinedFinalists.map(item => item.player_id));
   const confirmedIds = new Set(finaleRegistrations
@@ -1134,14 +1085,12 @@ export const buildFinalLists = ({
     .map(item => item.player_id));
   const byId = new Map(ranking.map(player => [player.id, player]));
   const frozen = finaleQualifications.length > 0;
-  const championIds = new Set(periodChampionIds);
-  const provisional = ranking.filter(p=>p.playedRounds>0).map((p,i)=>({p,rank:i+1})).sort((a,b)=>Number(championIds.has(b.p.id))-Number(championIds.has(a.p.id))||a.rank-b.rank);
   const qualifications = frozen
     ? [...finaleQualifications].sort((a, b) => a.rank_position - b.rank_position)
-    : provisional.slice(0, maxFinalists + maxWaitlist).map(({p,rank}, index) => ({
-        player_id: p.id,
-        rank_position: rank,
-        qualification_type: index < maxFinalists ? 'finalist' : 'waitlist'
+    : ranking.slice(0, MAX_FINALISTS + MAX_WAITLIST).map((player, index) => ({
+        player_id: player.id,
+        rank_position: index + 1,
+        qualification_type: index < MAX_FINALISTS ? 'finalist' : 'waitlist'
       }));
   const entries = qualifications.map(q => ({ ...q, player: byId.get(q.player_id) }))
     .filter(q => q.player);
@@ -1151,7 +1100,7 @@ export const buildFinalLists = ({
   const priority = q => confirmedIds.has(q.player_id) ? 0 : q.qualification_type === 'finalist' ? 1 : 2;
   const selectedIds = new Set(entries.filter(q => !declinedIds.has(q.player_id))
     .sort((a, b) => priority(a) - priority(b) || a.rank_position - b.rank_position)
-    .slice(0, maxFinalists).map(q => q.player_id));
+    .slice(0, MAX_FINALISTS).map(q => q.player_id));
   const activeBase = baseFinalists.filter(player => selectedIds.has(player.id));
   const replacements = availableReserves.filter(player => selectedIds.has(player.id))
     .sort((a, b) => Number(confirmedIds.has(b.id)) - Number(confirmedIds.has(a.id)));
@@ -1165,9 +1114,7 @@ export const buildFinalLists = ({
 };
 
 export const buildFinalStackList = (
-  finalList,
-  baseStack = BASE_FINAL_STACK,
-  totalStack = TOTAL_FINAL_STACK
+  finalList
 ) => {
   const totalFinalistPoints =
     finalList.reduce(
@@ -1182,12 +1129,12 @@ export const buildFinalStackList = (
 
   const totalBaseStack =
     finalList.length *
-    baseStack;
+    BASE_FINAL_STACK;
 
   const remainingStack =
     Math.max(
       0,
-      totalStack -
+      TOTAL_FINAL_STACK -
         totalBaseStack
     );
 
@@ -1201,7 +1148,7 @@ export const buildFinalStackList = (
                 totalFinalistPoints
               ) *
               remainingStack
-            : remainingStack / Math.max(1,finalList.length);
+            : 0;
 
         const bonusStack =
           roundTo100(rawBonus);
@@ -1209,10 +1156,10 @@ export const buildFinalStackList = (
         return {
           ...player,
           baseStack:
-            baseStack,
+            BASE_FINAL_STACK,
           bonusStack,
           finalStack:
-            baseStack +
+            BASE_FINAL_STACK +
             bonusStack
         };
       }
@@ -1227,7 +1174,7 @@ export const buildFinalStackList = (
     );
 
   const diff =
-    totalStack -
+    TOTAL_FINAL_STACK -
     currentTotal;
 
   if (

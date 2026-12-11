@@ -878,7 +878,7 @@ export default function MyStatsView({
           </div>
 
           <div style={valueStyle}>
-            {Number(rankingPlayer.playedRounds) > 0 ? '#' + (rankingIndex + 1) : 'Nog niet geklasseerd'}
+            #{rankingIndex + 1}
           </div>
         </div>
 
