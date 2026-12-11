@@ -818,8 +818,7 @@ export default function RoundView({
                   }
                 </div>
 
-                {paymentsEnabled && (<>
-              <div>
+                <div>
                   <strong>
                     Pot:
                   </strong>{' '}
@@ -865,8 +864,7 @@ export default function RoundView({
                 marginTop: 0
               }}
             >
-              📋 Deelnemers &
-              buy-ins
+              {paymentsEnabled ? '📋 Deelnemers & buy-ins' : '📋 Deelnemers'}
             </h3>
 
             {canEnterResults && (
@@ -968,6 +966,7 @@ export default function RoundView({
                 </div>
               </div>
 
+              {paymentsEnabled && (<>
               <div>
                 <div
                   style={{
