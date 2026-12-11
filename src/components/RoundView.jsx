@@ -699,7 +699,7 @@ export default function RoundView({
                 }
               />
 
-              Dubbele punten
+              Speciale ronde (×{rules?.special_multiplier ?? 2})
             </label>
 
             {!isTeamEvent &&
