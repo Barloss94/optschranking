@@ -868,6 +868,25 @@
       ]
     },
     {
+      "id": "q80",
+      "section": 6,
+      "label": "Als je binnen 5 minuten lopen van de finalelocatie gratis kunt parkeren, zou dat jouw beoordeling van de parkeermogelijkheden veranderen?",
+      "type": "single",
+      "options": [
+        "Ja",
+        "Nee",
+        "Weet ik niet"
+      ],
+      "gate": [
+        "q36",
+        [
+          "1 – Zeer ontevreden",
+          "2 – Ontevreden"
+        ],
+        2
+      ]
+    },
+    {
       "id": "q67",
       "section": 6,
       "label": "Hoe ben je bij de Ranking Finale gekomen?",
