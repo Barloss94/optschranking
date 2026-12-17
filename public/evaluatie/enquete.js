@@ -4,7 +4,7 @@ const PREVIEW=new URLSearchParams(location.search).get("preview")==="1";
 const $=id=>document.getElementById(id);
 let schema,section=0,answers={},busy=false,finished=false,client;
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
-const gate=q=>!!q&&(!q.gate||((Array.isArray(q.gate[1])?q.gate[1].includes(answers[q.gate[0]]):answers[q.gate[0]]===q.gate[1])&&gate(schema.questions.find(x=>x.id===q.gate[0]))));
+const gate=q=>!!q&&(!q.gate||(()=>{const [parent,expected,row]=q.gate;const value=row===undefined?answers[parent]:answers[parent]?.[row];return (Array.isArray(expected)?expected.includes(value):value===expected)&&gate(schema.questions.find(x=>x.id===parent));})());
 const numericType=t=>t==="currency"||t==="distance"||t==="duration";
 const numericValue=(v,t)=>{if(typeof v!=="string")return null;const s=v.trim();const pattern=t==="currency"?/^\d{1,6}(?:[.,]\d{1,2})?$/:/^\d{1,6}$/;return pattern.test(s)&&(t!=="duration"||Number(s)<=1440)?Number(s.replace(",",".")):null;};
 const active=(q,f)=>(Array.isArray(answers[q.id])?answers[q.id]:[answers[q.id]]).some(x=>f.values.includes(x));
