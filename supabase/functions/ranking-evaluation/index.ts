@@ -869,6 +869,25 @@ const SCHEMA={
       ]
     },
     {
+      "id": "q80",
+      "section": 6,
+      "label": "Als je binnen 5 minuten lopen van de finalelocatie gratis kunt parkeren, zou dat jouw beoordeling van de parkeermogelijkheden veranderen?",
+      "type": "single",
+      "options": [
+        "Ja",
+        "Nee",
+        "Weet ik niet"
+      ],
+      "gate": [
+        "q36",
+        [
+          "1 – Zeer ontevreden",
+          "2 – Ontevreden"
+        ],
+        2
+      ]
+    },
+    {
       "id": "q67",
       "section": 6,
       "label": "Hoe ben je bij de Ranking Finale gekomen?",
@@ -1563,7 +1582,7 @@ const reply=(body:any,status=200)=>new Response(JSON.stringify(body),{status,hea
 const phase=async()=>{const {data,error}=await db.from("ranking_evaluation_settings").select("phase").eq("survey_key",SURVEY_KEY).single();if(error)throw error;return data.phase;};
 async function admin(req:Request){const token=(req.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");if(!token)return false;const client=createClient(url,pub,{auth:{persistSession:false,autoRefreshToken:false}});const {data:{user},error}=await client.auth.getUser(token);if(error||!user)return false;const r=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();return !r.error&&r.data?.role==="admin";}
 const present=(v:any)=>typeof v==="string"?v.trim().length>0:Array.isArray(v)?v.length>0:false;
-const gate=(q:any,a:any):boolean=>!!q&&(!q.gate||((Array.isArray(q.gate[1])?q.gate[1].includes(a[q.gate[0]]):a[q.gate[0]]===q.gate[1])&&gate(Q.find(x=>x.id===q.gate[0]),a)));
+const gate=(q:any,a:any):boolean=>!!q&&(!q.gate||(()=>{const [parent,expected,row]=q.gate;const value=row===undefined?a[parent]:a[parent]?.[row];return (Array.isArray(expected)?expected.includes(value):value===expected)&&gate(Q.find(x=>x.id===parent),a);})());
 const numericType=(t:string)=>t==="currency"||t==="distance"||t==="duration";
 const numericValue=(v:any,t:string):number|null=>{if(typeof v!=="string")return null;const s=v.trim();const pattern=t==="currency"?/^\d{1,6}(?:[.,]\d{1,2})?$/:/^\d{1,6}$/;return pattern.test(s)&&(t!=="duration"||Number(s)<=1440)?Number(s.replace(",",".")):null;};
 const follow=(f:any,v:any)=>(Array.isArray(v)?v:[v]).some(x=>f.values.includes(x));
@@ -1573,6 +1592,7 @@ function validate(a:any){
  for(const q of Q){
   if(!gate(q,a))continue;
   allowed.add(q.id);const v=a[q.id];
+  if(q.id==="q80"&&v===undefined)continue; // Older cached questionnaires did not contain this question.
   if(q.type==="text"){
     if(v!==undefined&&(typeof v!=="string"||v.length>2000))throw Error("Ongeldige toelichting bij vraag "+(Q.indexOf(q)+1));
     if(present(v))clean[q.id]=v.trim();
